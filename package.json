@@ -10,12 +10,12 @@
     "format": "oxfmt ."
   },
   "dependencies": {
-    "@rspress/core": "^2.0.22"
+    "@rspress/core": "^2.2.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.2",
-    "oxfmt": "^0.70.0",
-    "oxlint": "^1.85.0",
-    "rspress-plugin-mermaid": "^1.0.3"
+    "@types/node": "^26.6.12",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "rspress-plugin-mermaid": "^2.0.0"
   }
 }
