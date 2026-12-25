@@ -5,7 +5,7 @@ date: 2026-03-18
 
 # 2. 기술 스택과 설계 철학
 
-초기 선택과 대화는 2026년 3월의 기록이다. 구현 설명은 9월 26일 공개 `main`의 [`80042462`](https://github.com/ohah/zntc/commit/80042462)와 대조했다. 아래 초기 테스트 성적은 당시 측정이며, 최신 실행 결과가 아니다.
+초기 선택과 대화는 2026년 3월의 기록이다. 구현 설명은 9월 26일 공개 `main`의 [`80042462`](https://github.com/ohah/zntc/commit/80042462)와 대조했다. 이후 12월 24일 마지막 커밋 [`a321946e`](https://github.com/ohah/zntc/commit/a321946e133ba1c8480a150f78104d87f6cd70b3)와 다시 대조해, 달라진 부분에는 12월 24일 기준이라고 적었다. 아래 초기 테스트 성적은 당시 측정이며, 최신 실행 결과가 아니다.
 
 ## Zig — "왜 Zig인가"
 
@@ -30,7 +30,7 @@ date: 2026-03-18
 
 3. **C/C++ 연동**: Zig 빌드에서 C/C++ 소스와 라이브러리를 함께 다룰 수 있다. 초기에는 Hermes를 Flow 지원의 참고 대상으로 조사했다. 현재 Flow 타입 파싱은 [Zig의 `src/parser/flow.zig`](https://github.com/ohah/zntc/blob/80042462/src/parser/flow.zig)에 구현돼 있다.
 
-4. **WASM 빌드 네이티브**: `zig build -Dtarget=wasm32-wasi`로 별도 툴체인 없이 WASM 바이너리를 생성한다. 브라우저에서 트랜스파일러를 실행하거나, Node.js NAPI 바인딩 없이 WASM으로 배포할 수 있다.
+4. **WASM 빌드 네이티브**: `zig build -Dtarget=wasm32-wasi`로 별도 툴체인 없이 WASM 바이너리를 생성한다. 브라우저에서 트랜스파일러를 실행하거나, Node.js NAPI 바인딩 없이 WASM으로 배포할 수 있다. 12월 24일 기준 [`build.zig`](https://github.com/ohah/zntc/blob/a321946e133ba1c8480a150f78104d87f6cd70b3/build.zig#L244-L333)에는 변환 전용 `zig build wasm`과 번들러용 `zig build wasm-bundler` 단계가 따로 있다.
 
 5. **수동 메모리 관리 + errdefer**: GC 없이 Arena allocator로 메모리를 관리하되, `errdefer`로 에러 경로에서의 메모리 해제를 보장한다. Rust의 RAII와 비슷하지만 더 명시적이다.
 
@@ -39,7 +39,7 @@ date: 2026-03-18
 처음에는 Zig 0.14.0으로 시작했고, 3월 21일에 0.15.2로 업그레이드:
 > "지그 버전업 진행해주세요 최신버전으로" — 3/21
 
-9월 26일 현재 [CI의 빌드 도구 버전](https://github.com/ohah/zntc/blob/80042462/.github/workflows/ci.yml#L102)은 **0.16.0**이다. 저장소 README와 `build.zig.zon`에는 0.15.2가 남아 있어, 여기서는 실제 CI 설정을 기준으로 구분한다.
+9월 26일에는 [CI의 빌드 도구 버전](https://github.com/ohah/zntc/blob/80042462/.github/workflows/ci.yml#L102)이 **0.16.0**이었고, 저장소 README와 `build.zig.zon`에는 0.15.2가 남아 있었다. 이후 10월 18일 [0.17.0](https://github.com/ohah/zntc/pull/5973), 12월 19일 [0.17.1](https://github.com/ohah/zntc/commit/3731b52bbec7fd95ef7d83e75d22ac27ff99a99f)로 올라갔다. 12월 24일 기준으로는 [CI 설정](https://github.com/ohah/zntc/blob/a321946e133ba1c8480a150f78104d87f6cd70b3/.github/actions/setup-zig/action.yml#L8), [README](https://github.com/ohah/zntc/blob/a321946e133ba1c8480a150f78104d87f6cd70b3/README.md?plain=1#L212), [`build.zig.zon`](https://github.com/ohah/zntc/blob/a321946e133ba1c8480a150f78104d87f6cd70b3/build.zig.zon#L31)이 모두 **0.17.1**이다.
 
 ## 메모리 전략: Arena + Index 기반 AST (D004)
 
@@ -111,7 +111,7 @@ const mask = spaces | tabs;
 // popcount로 연속 공백 길이를 한 번에 계산
 ```
 
-약 208개의 토큰 종류를 u8 플랫 enum으로 관리한다 (oxc 방식). SIMD는 3/25에 성능 최적화 단계에서 추가됐다.
+토큰 종류는 u8 플랫 enum으로 관리한다 (oxc 방식). 처음 설계에서는 약 208개로 잡았고, 12월 24일 기준 [`Kind`](https://github.com/ohah/zntc/blob/a321946e133ba1c8480a150f78104d87f6cd70b3/src/lexer/token.zig#L88)는 142개다. `type`, `declare` 같은 TypeScript 문맥 키워드를 [일반 식별자로 합친 결과](https://github.com/ohah/zntc/blob/a321946e133ba1c8480a150f78104d87f6cd70b3/docs/DECISIONS.md?plain=1#L181)다. SIMD는 3/25에 성능 최적화 단계에서 추가됐다.
 
 ```
 361057f feat(lexer): SIMD 공백 스킵 + 식별자 스캔 (@Vector 16바이트)
@@ -179,7 +179,7 @@ const Context = packed struct(u8) {
 
 ![ZNTC의 번들링 과정. 파일들이 이어지고 합쳐져 번들 하나가 되고, 쓰지 않는 빨간 파일은 빠진다](/scenes/zntc-bundle.webp)
 
-esbuild + oxc의 하이브리드:
+esbuild + oxc의 하이브리드다. 아래는 12월 20일 개편 전의 파일 배치이고, 12월 24일 기준 경로는 이 절 끝에 적었다:
 
 ```
 src/bundler/
@@ -194,6 +194,10 @@ src/bundler/
 
 > "처음부터 호이스팅 하는게 낫지 않아요? 어차피 거기로 갈건데 중간 과정을 왜" — 3/21
 > "어 HMR 고려하고 있어서 양방향으로 가자" — 3/21, 모듈 그래프 양방향 결정
+
+### 12월 20일 개편: 네 층으로 나눈 번들러
+
+12월 20일의 [`5d0c9ef8`](https://github.com/ohah/zntc/commit/5d0c9ef86fea19f4e9eb29349f7bff464fb9bbd9)은 `src/bundler/` 바로 아래에 있던 번들러 파일을 네 층의 폴더로 옮겼다. 컴파일 규칙은 `domain`, 빌드 순서는 `application`, 바깥과 만나는 인터페이스는 `ports`, 파일시스템과 캐시 같은 실제 구현은 `adapters`가 맡는다. 위 일곱 파일은 12월 24일 기준 모두 [`src/bundler/domain/`](https://github.com/ohah/zntc/tree/a321946e133ba1c8480a150f78104d87f6cd70b3/src/bundler/domain) 아래로 옮겨져 각각 `graph/graph.zig`, `dependency/resolver.zig`, `dependency/import_scanner.zig`, `linking/linker.zig`, `tree_shaking/tree_shaker.zig`, `emission/emitter.zig`, `chunk/chunk.zig`에 있다. 층을 거스르는 의존은 [`audit-bundler-boundaries.zig`](https://github.com/ohah/zntc/blob/a321946e133ba1c8480a150f78104d87f6cd70b3/scripts/audit-bundler-boundaries.zig)가 찾아낸다. import 목록은 이제 AST를 다시 훑지 않고 [파서가 파싱하면서 함께 모은다](https://github.com/ohah/zntc/blob/a321946e133ba1c8480a150f78104d87f6cd70b3/docs/DECISIONS.md?plain=1#L638). 개편 과정은 [3-28](./development-28)에 정리했다.
 
 ## 테스트 전략
 
@@ -215,7 +219,7 @@ src/bundler/
 - 스모크는 "lodash-es를 번들링한 결과가 `node`로 실행하면 정상 동작하는가"를 검증
 - E2E는 "번들 결과물을 `<script>` 태그로 넣으면 브라우저에서 에러 없이 로드되는가"를 검증
 
-9월에는 Node 실행 결과와 타겟별 번들·단일 파일 변환 결과를 비교하는 다운레벨 오라클이 추가됐다. 심볼 누락과 식별자 생성 경로 감사도 함께 사용한다. 현재 의미론 검증의 범위와 알려진 실패 처리는 [3-22](./development-22)에, 10월 초 추가된 심볼 정체성 감사와 minify 후 감사는 [3-23](./development-23)에, 이어서 감사 보고서 스키마와 오라클 fixture 내용을 고정한 과정은 [3-24](./development-24)에 정리했다. 10월 10일부터 12일까지 minify 뒤 감사를 6개 타깃 전체로 넓히고 counter와 진단 필드 전부에 음성 대조를 붙인 과정은 [3-25](./development-25)에 있다.
+9월에는 Node 실행 결과와 타겟별 번들·단일 파일 변환 결과를 비교하는 다운레벨 오라클이 추가됐다. 심볼 누락과 식별자 생성 경로 감사도 함께 사용한다. 9월 시점의 의미론 검증 범위와 알려진 실패 처리는 [3-22](./development-22)에, 10월 초 추가된 심볼 정체성 감사와 minify 후 감사는 [3-23](./development-23)에, 이어서 감사 보고서 스키마와 오라클 fixture 내용을 고정한 과정은 [3-24](./development-24)에 정리했다. 10월 10일부터 12일까지 minify 뒤 감사를 6개 타깃 전체로 넓히고 counter와 진단 필드 전부에 음성 대조를 붙인 과정은 [3-25](./development-25)에 있다. 12월 24일 기준 다운레벨 오라클의 [알려진 실패 목록](https://github.com/ohah/zntc/blob/a321946e133ba1c8480a150f78104d87f6cd70b3/tests/integration/tests/downlevel-oracle.test.ts#L43)은 비어 있다. 다만 CI가 10월 24일부터 꺼져 있어 원격 실행으로 확인된 결과는 아니다. 12월 23일에는 같은 프로그램을 Node에서 그대로 실행한 결과와 타깃·번들·minify 조합별 결과를 비교하는 [테스트](https://github.com/ohah/zntc/blob/a321946e133ba1c8480a150f78104d87f6cd70b3/tests/integration/tests/native-behavior-programs.test.ts#L7-L18)가 추가됐다([3-28](./development-28)).
 
 > "왜 95? **100% 통과 목표가 아닌가요?**" — 3/18, 최초 Test262 목표 설정
 > "테스트 먼저 작성하고, 코드 고쳐서 통과시켜" — 3/22, TDD 요구
@@ -224,7 +228,7 @@ src/bundler/
 
 ## 의사결정 문서화: D001~D082
 
-모든 설계 결정에 번호를 매겼다. 82개.
+모든 설계 결정에 번호를 매겼다. 82개. 12월 24일 기준 [`docs/DECISIONS.md`](https://github.com/ohah/zntc/blob/a321946e133ba1c8480a150f78104d87f6cd70b3/docs/DECISIONS.md)에는 D090\~D105가 더해졌고, D083\~D089는 비어 있다.
 
 | 범위 | 내용 |
 |------|------|

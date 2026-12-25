@@ -85,6 +85,32 @@ def rod(a, b, r, m):
     return o
 
 
+# 네 단계 그림의 공통 뼈대: 겹치지 않게 띄운 판 네 장과 왼쪽 모서리 사이의 화살표
+W, D = 3.7, 2.7
+
+
+def stack(*keys):
+    """위에서 아래로 내려오는 단계 이름을 받아 판의 높이를 돌려준다"""
+    z = {k: 2.8 * (len(keys) - 1 - i) for i, k in enumerate(keys)}
+    for v in z.values():
+        box(0, 0, v, W, D, .16, TEAL_D, .08)
+    for a, b in zip(keys, keys[1:]):
+        x, y, m = -W / 2 + .25, D / 2 - .1, (z[a] + z[b]) / 2
+        rod((x, y, m + .65), (x, y, m - .3), .07, GOLD)
+        cone(x, y, m - .5, .22, .42, GOLD)
+    return z
+
+
+def finish_stack(name, z):
+    finish(name, {k: (W / 2, -D / 2, v) for k, v in z.items()}, 4.35, 11.2)
+
+
+def lines(x, y, z, w, m, step=.2, rows=(.6, 1, .45), t=.075):
+    """글줄 모양의 얇은 막대"""
+    for r, frac in enumerate(rows):
+        box(x - w * (1 - frac) / 2, y + step - r * step, z, w * frac, t, .03, m, 0)
+
+
 def finish(name, corners, center_z, scale, size=(1160, 1500)):
     """corners: 라벨 키 → 라벨을 붙일 3D 좌표"""
     mesh = [o for o in sc.objects if o.type == 'MESH']

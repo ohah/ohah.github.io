@@ -2,20 +2,11 @@
 # 단계 순서는 zntc@80042462의 src/bundler/bundler.zig를 따른다: 그래프 → 링크 → 트리 셰이킹 → 출력
 from _kit import *
 
-W, D = 3.7, 2.7
-Z = dict(files=8.4, graph=5.6, link=2.8, emit=0)
+Z = stack('files', 'graph', 'link', 'emit')
 # 왼쪽, 뒤, 앞, 오른쪽. 모든 단계에서 자리와 색이 같다. 빨강은 쓰이지 않는 파일.
 COLOR = [KEY, TEAL_L, LIME, RED]
 CELL = [(-.86, .62), (.86, .62), (-.86, -.62), (.86, -.62)]
 
-
-def lines(x, y, z, w, m, step=.2):
-    for r, frac in enumerate((.6, 1, .45)):
-        box(x - w * (1 - frac) / 2, y + step - r * step, z, w * frac, .075, .03, m, 0)
-
-
-for z in Z.values():
-    box(0, 0, z, W, D, .16, TEAL_D, .08)
 
 # 1. 소스 파일
 for (x, y), c in zip(CELL, COLOR):
@@ -42,10 +33,4 @@ box(0, 0, bz, 2.5, 1.7, .84, GOLD, .13, 0, 6)
 box(-.5, 0, bz, .26, 1.76, .9, TEAL, .03)
 lines(.55, 0, bz + .43, 1.0, INK, .26)
 
-# 방향 화살표: 그림을 가리지 않게 왼쪽 모서리 사이에 둔다
-for a, b in (('files', 'graph'), ('graph', 'link'), ('link', 'emit')):
-    x, y, m = -W / 2 + .25, D / 2 - .1, (Z[a] + Z[b]) / 2
-    rod((x, y, m + .65), (x, y, m - .3), .07, GOLD)
-    cone(x, y, m - .5, .22, .42, GOLD)
-
-finish('zntc-bundle', {k: (W / 2, -D / 2, v) for k, v in Z.items()}, 4.35, 11.2)
+finish_stack('zntc-bundle', Z)

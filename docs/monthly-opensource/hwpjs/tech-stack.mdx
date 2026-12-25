@@ -6,7 +6,7 @@ import { Badge } from '@theme';
 
 # 2. 기술 스택
 
-아래는 2025년 Rust 판을 시작할 때의 선택이다. 해당 구현은 2026년 9월 `legacy/rust/`로 이동했다. 현재는 Zig 코어와 JavaScript/WASM 경계를 다시 만들고 있으며, [재작성 구조](./development-9), [HWPX 코어의 제공 범위](./development-10), [실험용 Canvas 미리보기와 편집](./development-11), [통합 코어 공개와 표 생성 실험](./development-12)을 별도로 기록했다. 아래 napi-rs·Craby 구성은 신규 Zig 판의 현재 배포 구성이 아니다.
+아래는 2025년 Rust 판을 시작할 때의 선택이다. 해당 구현은 2026년 9월 `legacy/rust/`로 이동했다. 2026년 12월 24일 기준으로는 Zig 코어를 WASM으로 빌드하고 JavaScript API로 감싼 [`@ohah/hwpjs` 0.1.2](https://github.com/ohah/hwpjs/blob/d7387fc51794864b4a47eb16ff93c90cee262f85/packages/hwpjs/package.json)가 npm의 최신 버전이다. 그 과정은 [재작성 구조](./development-9), [HWPX 코어의 제공 범위](./development-10), [실험용 Canvas 미리보기와 편집](./development-11), [통합 코어 공개와 표 생성 실험](./development-12), [전체 검사](./development-13), [화면 없는 편집기와 npm 배포](./development-14), [차트와 인쇄](./development-15), [표 안 편집과 줄 나눔](./development-16)에 나눠 기록했다. 아래 napi-rs·Craby 구성은 신규 Zig 판의 현재 배포 구성이 아니며, 지금 구성은 글 끝에 따로 적었다.
 
 > "고민하기"
 
@@ -59,11 +59,13 @@ Node, pnpm, yarn, npm, deno 저리가라! Bun으로 간다
 eslint, biome 저리가라! oxlint, oxfmt로 간다
 
 > [!NOTE]
-> **[oxlint](https://oxc.rs/), [oxfmt](https://oxc.rs/docs/guide/usage/formatter.html/)** - Rust로 작성된 빠른 JavaScript/TypeScript 린터와 포매터. ESLint, Biome보다 훨씬 빠른 성능을 제공한다.
+> **[oxlint](https://oxc.rs/), [oxfmt](https://oxc.rs/docs/guide/usage/formatter.html)** - Rust로 작성된 빠른 JavaScript/TypeScript 린터와 포매터. ESLint, Biome보다 훨씬 빠른 성능을 제공한다.
 
 ### 문서
 
 rspress 2 rc로 간다
+
+12월 24일 기준 새 문서 사이트는 rc가 아닌 정식판 [Rspress 2.1.1](https://github.com/ohah/hwpjs/blob/d7387fc51794864b4a47eb16ff93c90cee262f85/apps/docs/package.json)을 쓴다.
 
 > [!NOTE]
 > **[Rspress](https://v2.rspress.rs/)** - Rust 기반의 빠른 정적 사이트 생성기. Nextra, Docusaurus와 유사하지만 더 빠른 빌드 속도를 제공한다.
@@ -71,3 +73,9 @@ rspress 2 rc로 간다
 ## 결론
 
 <Badge type="danger">Rust</Badge> <Badge type="tip">napi-rs</Badge> <Badge type="warning">Craby</Badge> <Badge type="info">WebAssembly</Badge> <Badge type="tip">Bun</Badge> <Badge type="warning">oxlint</Badge> <Badge type="info">oxfmt</Badge> <Badge type="tip">Rspress</Badge>
+
+## 2026년 12월 24일 기준 구성
+
+![한글 문서가 화면에 오르기까지 지나는 Hwpjs의 네 단계. 원본과 저장은 금색 Zig 엔진이 맡는다](/scenes/hwpjs-engine.webp)
+
+코어 언어는 Rust에서 [Zig 0.17.0](https://github.com/ohah/hwpjs/blob/d7387fc51794864b4a47eb16ff93c90cee262f85/.mise.toml)으로 바뀌었다. 브라우저와 Node.js는 napi-rs로 만든 모듈 대신 Zig로 빌드한 WASM을 함께 쓴다. [`@ohah/hwpjs`](https://github.com/ohah/hwpjs/blob/d7387fc51794864b4a47eb16ff93c90cee262f85/packages/hwpjs/package.json) 한 패키지에 편집 API와 Vanilla·React·Svelte 연결 코드, CLI, MCP 서버가 들어 있다. React Native는 Craby 대신 [직접 만든 JSI 연결 코드](https://github.com/ohah/hwpjs/blob/d7387fc51794864b4a47eb16ff93c90cee262f85/packages/react-native/CANVAS.md)를 쓰는데, iOS용 실험 단계이고 Android는 거부한다. Bun과 oxlint, oxfmt는 [그대로 쓰고 있다](https://github.com/ohah/hwpjs/blob/d7387fc51794864b4a47eb16ff93c90cee262f85/package.json).

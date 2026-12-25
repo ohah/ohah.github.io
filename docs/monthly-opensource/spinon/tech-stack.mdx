@@ -7,9 +7,11 @@ date: 2026-10-04
 
 > "이 결정은 렌더링 API 선택이며 성능 우위를 입증한 결과는 아니다." — 스피논 코어 아키텍처 결정
 
-10월 4일까지 저장소에 실제로 들어간 것만 정리한다. 계획 문서에만 있는 도구(CLI, MCP, HMR 등)는 끝에 따로 적었다.
+10월 4일까지 저장소에 실제로 들어간 것을 정리하고, 그 뒤 달라진 부분은 12월 24일 마지막 커밋([`de28d7b1`](https://github.com/ohah/spinon/commit/de28d7b1)) 기준으로 고쳤다. 계획 문서에만 있는 도구(CLI, MCP, HMR 등)는 끝에 따로 적었다.
 
 ## 전체 흐름
+
+![HTML과 CSS가 화면이 되기까지 지나는 Spinon의 네 단계. 같은 색은 같은 요소다](/scenes/spinon-pipeline.webp)
 
 [코어 아키텍처 결정](https://github.com/ohah/spinon/blob/e33f44da/docs/architecture.md)의 그림이 목표 구조다.
 
@@ -25,26 +27,33 @@ React / Vue / Svelte 어댑터 · DOM façade · Fetch API
 Android / iOS 호스트 → spinon-ffi (플랫폼 C ABI) → spinon-runtime
 ```
 
-이 중 프레임워크 어댑터와 Fetch는 아직 없다. 나머지는 각 단계가 "고정 fixture에서 내부적으로 이어진" 정도까지 왔다.
+이 중 [프레임워크 어댑터](https://github.com/ohah/spinon/blob/de28d7b1/packages/README.md)와 [Fetch](https://github.com/ohah/spinon/blob/de28d7b1/spec/STATUS.md)는 12월 24일에도 없다. 나머지는 10월 4일에는 각 단계가 "고정 fixture에서 내부적으로 이어진" 정도였고, 12월 24일에는 앱의 기본 화면까지 이어진다.
 
-## Rust 코어: Cargo 워크스페이스 8개 크레이트
+### 앱의 기본 HTML 화면
 
-Rust는 `mise.toml`로 `1.96.1`에 고정했다. 10월 4일 기준 워크스페이스 구성원은 여덟 개다.
+10월 4일 이후 가장 크게 바뀐 곳은 앱의 시작 경로다. 12월 24일의 앱은 따로 인수를 주지 않아도 [`examples/bootstrap/index.html`](https://github.com/ohah/spinon/blob/de28d7b1/examples/bootstrap/index.html)을 읽어 GPU 화면에 그린다. `spinon-runtime`이 `html5ever`로 HTML을 파싱해 V8 세션의 문서 트리에 넣고, Stylo가 스타일을, Taffy와 `spinon-text-layout`이 자리를 계산하면 `spinon-render-wgpu`가 그린다. [내부 계약](https://github.com/ohah/spinon/blob/de28d7b1/spec/internal/0081-c04-12-root-html-default-runtime.md)은 이 경로를 공개 API가 아닌 제한된 범위로 적고, 스타일이나 배치 검증에 실패하면 일부만 그린 화면을 내보내지 않는다. 그릴 수 있는 것과 남은 한계는 [3-7](./development-7)에 정리했다.
+
+## Rust 코어: Cargo 워크스페이스 11개 크레이트
+
+Rust는 `mise.toml`로 고정한다. 10월 4일에는 `1.96.1`이었고, 11월 29일에 올려 12월 24일에는 [`1.100.0`](https://github.com/ohah/spinon/blob/de28d7b1/mise.toml)이다. 워크스페이스 구성원은 10월 4일 기준 여덟 개였고, 아래 표의 마지막 세 개가 10월 중에 더해져 12월 24일에는 [열한 개](https://github.com/ohah/spinon/blob/de28d7b1/Cargo.toml)다.
 
 | 크레이트 | 맡는 것 |
 | --- | --- |
 | `spinon-core` | 안정 노드 ID, 문서·UI 트리, 자식 순서, revision, 원자 변경 묶음, `HostDocument` 모델, 우선순위 선택기 |
-| `spinon-runtime` | V8 세션 수명, Isolate 소유 스레드, JS 작업 큐 |
+| `spinon-runtime` | V8 세션 수명, Isolate 소유 스레드, JS 작업 큐. 12월 24일에는 기본 HTML의 파싱과 스타일·배치·장면 연결도 맡음 |
 | `spinon-ffi` | Android·iOS가 부르는 플랫폼 C ABI와 입출력 변환 |
-| `spinon-style` | 내장 UA CSS 자원, Stylo DOM 어댑터, 고정 fixture cascade |
+| `spinon-style` | 내장 UA CSS 자원, Stylo DOM 어댑터, 고정 fixture cascade. 12월 24일에는 기본 HTML 화면의 cascade도 계산 |
 | `spinon-style-to-layout` | 계산 스타일을 제한된 `LayoutStyle`로 변환, revision 일치 확인 |
 | `spinon-layout` | 트리를 Taffy 입력으로 투영하고 프레임 계산 |
 | `spinon-render` | 플랫폼·GPU 의존성이 없는 불변 장면 snapshot 자료형 |
 | `spinon-style-to-render` | Stylo 페인트 값과 Taffy 프레임을 snapshot으로 결합 |
+| `spinon-render-wgpu` | 장면 snapshot을 모바일 `wgpu` 표면에 그림 (10월 10일 추가) |
+| `spinon-image` | PNG 디코드, 문서 revision에 묶인 이미지 입력 (10월 14일 추가) |
+| `spinon-text-layout` | Parley로 글자 모양과 줄 배치 계산, 글리프 비트맵 생성 (10월 17일 추가) |
 
 의존 방향도 문서에 고정했다. `spinon-ffi → spinon-runtime → spinon-core`, `spinon-style → spinon-core`처럼 코어가 맨 아래에 있고, 스타일·레이아웃·렌더 연결 크레이트가 그 위에 얹힌다. 원칙은 "실제 코드·내부 계약·테스트가 준비된 크레이트만 구성원으로 추가"하는 것이다.
 
-[프로젝트 규칙](https://github.com/ohah/spinon/blob/e33f44da/docs/project-rules.md)은 Rust 파일을 보통 300~500줄을 권장 상한으로 두고, 넘으면 책임 경계로 나눌 수 있는지 먼저 검토하게 한다. `spinon-core`는 `unsafe_code = "forbid"`, 스타일·렌더 계열 크레이트는 `unsafe_code = "deny"`, FFI·런타임·레이아웃은 `unsafe_op_in_unsafe_fn = "deny"`를 건다.
+[프로젝트 규칙](https://github.com/ohah/spinon/blob/e33f44da/docs/project-rules.md)은 Rust 파일을 보통 300~500줄을 권장 상한으로 두고, 넘으면 책임 경계로 나눌 수 있는지 먼저 검토하게 한다. `spinon-core`는 `unsafe_code = "forbid"`, 스타일·렌더 계열 크레이트는 `unsafe_code = "deny"`, FFI·런타임·레이아웃과 나중에 더해진 세 크레이트는 `unsafe_op_in_unsafe_fn = "deny"`를 건다.
 
 ### 왜 Rust인가에 대한 기록
 
@@ -70,7 +79,7 @@ React Native의 JSI는 쓰지 않는다. 아키텍처 문서는 "스피논은 V8
 
 ## 레이아웃: Taffy
 
-레이아웃은 [Taffy](https://github.com/DioxusLabs/taffy) `0.14.0`이다. 워크스페이스는 기본 기능을 끄고 `std`, `flexbox`, `block_layout`, `taffy_tree`만 켠다. 지금은 계산할 때마다 Taffy 트리를 새로 만든다. Grid, 일반 Block formatting, 실제 폰트·이미지 측정, CSS px와 dp/point 변환은 아직 지원하지 않는다고 문서에 적혀 있다.
+레이아웃은 [Taffy](https://github.com/DioxusLabs/taffy)로 계산한다. 10월 4일에는 `0.14.0`을 쓰며 기본 기능을 끄고 `std`, `flexbox`, `block_layout`, `taffy_tree`만 켰다. 12월 24일에는 `0.15.0` 소스를 저장소의 [`vendor/taffy`](https://github.com/ohah/spinon/blob/de28d7b1/vendor/taffy/PATCHES.md)에 넣어 고쳐 쓰고, [`grid`와 `calc` 기능](https://github.com/ohah/spinon/blob/de28d7b1/crates/spinon-layout/Cargo.toml)도 켠다. 계산할 때마다 Taffy 트리를 새로 만드는 방식은 [12월 24일에도 같다](https://github.com/ohah/spinon/blob/de28d7b1/spec/internal/0009-layout-engine.md). 10월 4일 문서는 Grid, 일반 Block formatting, 실제 폰트·이미지 측정, CSS px와 dp/point 변환을 지원하지 않는다고 적었다. 12월 24일의 [기본 HTML 화면](https://github.com/ohah/spinon/blob/de28d7b1/spec/internal/0081-c04-12-root-html-default-runtime.md)은 블록과 Grid를 배치하고, 시스템 글꼴과 PNG의 크기를 재고, 기기 배율을 적용한다.
 
 > [!NOTE]
 > **[Taffy](https://github.com/DioxusLabs/taffy)** — DioxusLabs의 Rust 레이아웃 엔진. DOM 없이 Flexbox·Grid·Block 레이아웃 좌표만 계산한다.
@@ -87,25 +96,25 @@ CSS 선택자 매칭·cascade·상속·computed style은 Servo/Firefox 계열의
 
 | 플랫폼 | 백엔드 |
 | --- | --- |
-| Android | Vulkan 기본 경로, OpenGL ES 3.0 이상은 비교 경로 |
+| Android | Vulkan 기본 경로, OpenGL ES 3.0 이상은 비교 경로. 12월 24일에는 [Vulkan 초기화가 실패하면 OpenGL ES로 넘어감](https://github.com/ohah/spinon/blob/de28d7b1/crates/spinon-render-wgpu/src/renderer.rs) |
 | iOS | Metal |
 
-`wgpu`는 아직 워크스페이스 구성원이 아니라 `spikes/wgpu-backend` 실험 크레이트에 있다(`metal`, `vulkan`, `gles`, `wgsl` 기능). 10월 10일 병합된 C04.10부터는 워크스페이스 구성원 `spinon-render-wgpu`(같은 `30.0.1`)가 런타임 CSS 장면을 그린다([3-3](./development-3)). 지금까지 그린 것은 단색 사각형과 고정 fixture의 색상 상자다. 텍스트 글리프, 이미지, 클리핑은 아직이다.
+10월 4일의 `wgpu`는 워크스페이스 구성원이 아니라 `spikes/wgpu-backend` 실험 크레이트에만 있었다(`metal`, `vulkan`, `gles`, `wgsl` 기능). 10월 10일 병합된 C04.10부터는 워크스페이스 구성원 `spinon-render-wgpu`(같은 `30.0.1`)가 런타임 CSS 장면을 그린다([3-3](./development-3)). 이때까지 그린 것은 단색 사각형과 고정 fixture의 색상 상자였다. 12월 24일에는 글자와 PNG 이미지도 그리고, [둥근 상자로 자식과 이미지를 자르는 것](https://github.com/ohah/spinon/commit/661196b9)까지 된다.
 
 ## JS·CSS 빌드 도구와 기준 브라우저
 
 - **Bun** `1.4.2`, **Node.js** `24.20.0` — 부트스트랩 예제 번들(`bun build`)과 테스트, 문서 사이트.
 - **Vite** `8.3.1`, **Rspack** `2.2.7` — [CSS 번들러 실험](https://github.com/ohah/spinon/blob/e33f44da/spikes/css-bundler/README.md)에서 같은 fixture의 CSS·JS 산출 그래프를 비교한다. 제품 번들러 어댑터는 아니다.
-- **Chromium** 154 — CSS 계산값과 레이아웃 좌표의 기준(oracle). 10월 1일 첫 비교는 `154.0.8037.92`, 10월 2일 이후 레이아웃·cascade 기준은 주로 `154.0.8037.95`였다. 비교마다 revision과 실행 파일 SHA-256까지 기록해 reference JSON을 만든다.
+- **Chromium** 154 — CSS 계산값과 레이아웃 좌표의 기준(oracle). 10월 1일 첫 비교는 `154.0.8037.92`, 10월 2일 이후 레이아웃·cascade 기준은 주로 `154.0.8037.95`였다. 이때는 비교마다 revision과 실행 파일 SHA-256까지 기록해 reference JSON을 만들었다. 12월 24일에 더한 비교는 Chrome 159를 기준으로 하며, [reference JSON](https://github.com/ohah/spinon/blob/de28d7b1/tests/fixtures/css/references/root-html-vertical-align.json)에는 브라우저 식별 문자열과 입력 파일의 SHA-256을 남긴다.
 
 ## 플랫폼과 도구 체인
 
 | 항목 | 값 |
 | --- | --- |
 | 버전 관리 | mise (`rust`, `node`, `bun`, `java` 고정) |
-| Android | Gradle, SDK API 36, NDK `27.1.12297006`, Temurin 17 |
+| Android | Gradle, SDK API 36(12월 24일에는 [`compileSdk` 37.2, `targetSdk` 36](https://github.com/ohah/spinon/blob/de28d7b1/platforms/android/app/build.gradle.kts)), NDK `27.1.12297006`, Temurin 17 |
 | iOS | Xcode 26.2 |
-| 검증 기기 | Android 16 API 36 ARM64 에뮬레이터, Samsung SM-S731N 실기기, iPhone 17 Pro / iOS 26.2 시뮬레이터 |
+| 검증 기기 | Android 16 API 36 ARM64 에뮬레이터, Samsung SM-S731N 실기기, iPhone 17 Pro / iOS 26.2 시뮬레이터. 12월 24일의 Android 화면 검사는 [API 37 ARM64 에뮬레이터](https://github.com/ohah/spinon/blob/de28d7b1/spec/internal/evidence/root-html-vertical-align/initial/android.json) |
 | 문서 | Rspress `2.0.22` 고정(첫 공식 릴리스 전까지 업데이트하지 않음) |
 | 계측(10월 5–9일 추가) | Android Perfetto·ATrace·`simpleperf`, iOS `xctrace`(Instruments) — 진단용이며 제품 성능 수치가 아님 |
 
@@ -116,5 +125,5 @@ iOS 실기기 검증은 "R02 iOS 실기기 V8 검증"으로 아직 남아 있다
 [CLI·MCP 설계](https://github.com/ohah/spinon/blob/e33f44da/docs/cli-mcp.md)는 TypeScript/Node.js CLI(`create`·`dev`·`build`·`doctor`)와 에이전트용 MCP 서버를 같은 서비스의 두 인터페이스로 두는 설계지만, 문서 스스로 "현재 CLI 명령과 MCP 서버는 계획이며 구현 완료 기능이 아니다"라고 적는다. 기능별 청크 OTA, HMR, V8 Inspector 연결도 설계 단계다.
 
 :::info 1줄 요약
-Rust 워크스페이스(8개 크레이트) 위에 V8(고정 리비전)·Stylo 0.22·Taffy 0.14를 얹고, GPU는 wgpu 30.0.1(Android Vulkan, iOS Metal) 실험 크레이트로 그린다. 기준값은 고정 버전 Chromium 154에서 뽑는다.
+12월 24일 기준으로 Rust 워크스페이스(11개 크레이트) 위에 V8(고정 리비전)·Stylo 0.22·고쳐 쓰는 Taffy 0.15를 얹고, GPU는 wgpu 30.0.1(Android는 Vulkan 우선, iOS는 Metal)로 그린다. 기준값은 Chromium에서 뽑으며, 10월 초의 154에서 159로 올라갔다.
 :::

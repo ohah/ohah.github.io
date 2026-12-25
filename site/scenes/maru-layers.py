@@ -2,11 +2,7 @@
 # 순서는 글에 있던 도식을 따른다: App Host → SurfaceRuntime·PtySession → TerminalCore → 화면
 from _kit import *
 
-W, D = 3.7, 2.7
-Z = dict(host=8.4, runtime=5.6, core=2.8, screen=0)
-
-for z in Z.values():
-    box(0, 0, z, W, D, .16, TEAL_D, .08)
+Z = stack('host', 'runtime', 'core', 'screen')
 
 # 1. App Host: 자판 몇 개만 남긴 키보드. 금색이 방금 누른 키
 kz = Z['host'] + .2
@@ -45,10 +41,4 @@ for r, (w, m) in enumerate(((1.1, LIME), (1.9, KEY), (.7, LIME))):
     box(-1.3 + w / 2, .4 - r * .42, pz + .09, w, .13, .03, m, 0)
 box(-.38, -.44, pz + .1, .18, .26, .05, GOLD, 0)
 
-# 방향 화살표: 그림을 가리지 않게 왼쪽 모서리 사이에 둔다
-for a, b in (('host', 'runtime'), ('runtime', 'core'), ('core', 'screen')):
-    x, y, m = -W / 2 + .25, D / 2 - .1, (Z[a] + Z[b]) / 2
-    rod((x, y, m + .65), (x, y, m - .3), .07, GOLD)
-    cone(x, y, m - .5, .22, .42, GOLD)
-
-finish('maru-layers', {k: (W / 2, -D / 2, v) for k, v in Z.items()}, 4.35, 11.2)
+finish_stack('maru-layers', Z)
