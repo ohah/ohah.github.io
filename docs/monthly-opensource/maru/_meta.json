@@ -81,5 +81,17 @@
     "name": "development-11",
     "label": "3-11. 여러 파일 바꾸기와 Chromium 탭의 합류",
     "tag": "26.10.12"
+  },
+  {
+    "type": "file",
+    "name": "development-12",
+    "label": "3-12. 사라진 멈칫과 비동기로 옮긴 편집기",
+    "tag": "26.10.31"
+  },
+  {
+    "type": "file",
+    "name": "development-13",
+    "label": "3-13. 에이전트 허브와 기본이 된 Chromium",
+    "tag": "26.12.24"
   }
 ]

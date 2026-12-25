@@ -1,0 +1,14 @@
+[
+  {
+    "type": "file",
+    "name": "background",
+    "label": "1. 개발 배경",
+    "tag": "26.10.26"
+  },
+  {
+    "type": "file",
+    "name": "development-1",
+    "label": "2. 첫 공개에서 0.2.0까지, 정지 이미지 범위 넓히기",
+    "tag": "26.11.21"
+  }
+]

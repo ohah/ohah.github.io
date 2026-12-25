@@ -1,0 +1,94 @@
+---
+title: 3-26. 조용히 틀리던 번들을 고치고, CI를 다시 켰다
+date: 2026-10-20
+---
+
+# 3-26. 조용히 틀리던 번들을 고치고, CI를 다시 켰다 (10/13 \~ 10/20)
+
+[3-25](./development-25)는 CI 워크플로를 끈 채로 끝났다. 이어진 여드레의 전반에는 빌드는 성공하는데 실행 결과가 원본과 다른 번들을 고치는 일이 두드러졌다. 변환기가 만든 이름의 출처를 추적하는 #4819 이관은 내내 이어지다 후반의 중심이 됐다. 그 사이 10월 18일에 Zig 0.17로 옮겼고, 10월 19일 아침에는 `main` CI가 10월 5일 이후 처음으로 성공으로 끝났다.
+
+이 편은 3-25의 기준 [`8cd6a1b8`](https://github.com/ohah/zntc/commit/8cd6a1b8f7effac627ee200871441df3ac27dc06)(10월 12일 23:19 KST) 다음부터 10월 20일 22:37 KST의 [`b11a3be2`](https://github.com/ohah/zntc/commit/b11a3be2ed6719d0f2c87b324b753b45f81be436)까지 공개 `main`에 들어간 420커밋, 병합된 PR 394개([#5596](https://github.com/ohah/zntc/pull/5596)부터 [#6080](https://github.com/ohah/zntc/pull/6080) 사이)를 다룬다. PR 제목의 유형은 `fix` 249개, `perf` 100개, `test` 27개, `refactor` 14개이고 나머지가 4개다.
+
+| 날짜 | 커밋 | 핵심 |
+|------|------|------|
+| 10/13 \~ 10/14 | 182 | TypeScript 타입·enum 처리를 tsc와 맞춤, 모듈 실행 순서 수정, 5,000모듈 병목 제거 |
+| 10/15 \~ 10/16 | 83 | 번들 경로의 문법 오류 보고, worker·별칭 오류 드러내기, 재분석 생략 범위 확대 |
+| 10/17 \~ 10/18 | 92 | 심볼 번호가 없으면 멈추는 출력 단계, Zig 0.17과 Bun 1.4.3 전환 |
+| 10/19 \~ 10/20 | 63 | CI 복구, 생성된 이름이 `eval`에 보이지 않게 막기 |
+
+## tsc처럼 지우고, tsc처럼 계산한다 (10/13)
+
+TypeScript의 타입은 실행 코드에 남지 않는다. 그래서 컴파일러는 어떤 import와 export가 타입만 가리키는지 가려내 지워야 한다. 10월 13일 하루 동안 이 판정이 tsc·esbuild와 다르던 곳이 차례로 고쳐졌다.
+
+가장 눈에 띄는 것은 타입을 다시 내보내는 파일이었다. `export { T } from './dep'`에서 `T`가 인터페이스면 지워야 하는데, ZNTC는 그대로 남겨 번들을 불러오는 순간 `SyntaxError`가 났다([#5599](https://github.com/ohah/zntc/pull/5599)). 타입으로만 쓴 default·namespace import도 남아서, 부르지 않아도 될 모듈이 실행됐다([#5610](https://github.com/ohah/zntc/pull/5610)). `import { type T } from './t'`처럼 인라인 `type`만 있는 import도 같은 날 밤 정리됐다([#5687](https://github.com/ohah/zntc/pull/5687)).
+
+enum은 값 자체가 틀렸다. `enum E { A = 1 << 1, B }`에서 `B`는 3이어야 하는데 0이 나왔다. 출력 단계가 직전 값을 10진 정수로 읽을 수 있을 때만 다음 값을 셌기 때문이다. [#5606](https://github.com/ohah/zntc/pull/5606)은 이런 값을 변환 단계에서 미리 계산해 채우고, 여러 번 나눠 선언한 enum이 앞 선언의 멤버를 읽는 경우도 함께 고쳤다. 다른 파일에서 읽는 `export const enum`의 선언이 사라져 `ReferenceError`가 나던 문제는 [#5603](https://github.com/ohah/zntc/pull/5603)이, `N.E.A`처럼 namespace를 거쳐 읽는 경우는 [#5655](https://github.com/ohah/zntc/pull/5655)가 맡았다.
+
+## 모듈을 소스에 적힌 순서대로 (10/13 \~ 10/15)
+
+모듈은 import한 순서대로 실행돼야 한다. 최상위 `await`(top-level await)가 있는 모듈을 오래된 타깃으로 낮추면 이 순서가 깨졌다. `a`가 `await`를 포함하고 `b`가 그 뒤에 오는데도, ES2019 출력은 `b`를 먼저 실행했다. `await` 모듈만 함수로 감싸고 뒤 모듈은 최상위 코드로 남겨 둔 탓이다.
+
+[#5631](https://github.com/ohah/zntc/pull/5631)은 첫 `await` 모듈보다 뒤에 오는 모듈도 함께 감싸 순서를 맞췄다. side-effect import와 `export *`가 끼는 경우는 다음 날 [#5716](https://github.com/ohah/zntc/pull/5716)이 이어 고쳤다. async 함수가 없는 ES2016 이하에서는 구조 자체를 바꿨다. [#5681](https://github.com/ohah/zntc/pull/5681)은 webpack의 async module 방식을 따라, 선언은 감싸는 함수 밖에 두고 첫 `await` 뒤의 코드는 안에서 순서대로 실행한다. CJS·IIFE·UMD 출력에 남아 있던 순서 오류는 10월 15일 [#5861](https://github.com/ohah/zntc/pull/5861)이 고쳤다.
+
+`await`와 무관한 순서 문제도 있었다. ES 모듈 사이에 CommonJS 모듈을 import하면 그 모듈이 다른 ES 모듈보다 늦게 실행됐는데, [#5741](https://github.com/ohah/zntc/pull/5741)이 원래 위치에서 부르도록 바꿨다.
+
+쓰지 않는 코드를 지우는 트리 셰이킹에서는 양쪽 방향의 오류가 나왔다. 상수만 내보내는 모듈이 최적화로 사라지면서 그 모듈이 의존하던 다른 모듈의 실행까지 사라졌고([#5638](https://github.com/ohah/zntc/pull/5638)), 객체 getter를 읽는 코드가 부작용이 없다고 판정돼 지워졌다([#5690](https://github.com/ohah/zntc/pull/5690)). 반대로 프로젝트 `package.json`의 `sideEffects: false`는 `node_modules` 밖에서 무시돼 필요 없는 모듈이 남았다([#5644](https://github.com/ohah/zntc/pull/5644)). getter 판정은 모든 속성 읽기를 남기는 esbuild 대신, getter가 보이는 객체만 남기는 rollup 방식을 골랐다.
+
+## 실패해야 할 빌드는 실패하게 (10/14 \~ 10/15)
+
+같은 코드라도 파일 하나를 변환할 때는 오류가 나고 번들할 때는 통과하는 경우가 있었다. `let a = 1; var a = 2;`는 실행조차 안 되는 코드인데 번들은 정상 종료했다. 번들 경로가 문법 분석기의 오류를 일부만 골라 전달했기 때문이다.
+
+[#5809](https://github.com/ohah/zntc/pull/5809)가 중복 선언 오류부터 연결했고, 다음 날 [#5828](https://github.com/ohah/zntc/pull/5828)이 나머지로 넓혔다. 두 번 쓴 `export default`나 선언하지 않은 이름의 export도 이제 빌드 오류다. PR은 실제 npm 패키지 엔트리 634개를 번들해 이 변경으로 새로 실패한 것이 0건임을 확인했다고 적었다. 기존 실패 33건은 다른 원인이었다.
+
+설정 실수를 숨기던 곳도 드러났다. 브라우저 빌드에서 Node 내장 모듈의 대체 패키지를 지정했는데 그 패키지가 없으면, 빈 모듈로 바꾸고 성공으로 끝났다. [#5863](https://github.com/ohah/zntc/pull/5863)부터는 오류로 멈춘다. worker 안의 외부 import가 진단 없이 사라지던 문제는 [#5866](https://github.com/ohah/zntc/pull/5866)이 다뤘다. module worker는 ES 모듈로 출력해 import를 보존하고, import를 표현할 수 없는 classic worker에는 경고를 낸다.
+
+## 5,000모듈에서 드러난 병목 (10/14 \~ 10/15)
+
+10월 14일 저녁부터 다섯 시간 남짓은 큰 번들의 속도를 봤다. 모듈마다 전체 그래프를 다시 훑는 코드가 있으면, 모듈이 늘 때 비용이 훨씬 빠르게 불어난다. 아래 첫째와 셋째가 그런 경우였다.
+
+- [#5804](https://github.com/ohah/zntc/pull/5804)는 모듈마다 반복하던 그래프 전체 검색을 한 번만 하고 재사용한다. 5,000모듈의 해당 단계 중앙값이 196.714ms에서 11.241ms로 줄었다.
+- [#5813](https://github.com/ohah/zntc/pull/5813)은 기본 워커 상한을 8개에서 4개로 낮췄다. 한 디렉터리의 파일을 여럿이 동시에 열면 오히려 느려졌고, 5,000모듈 중앙값이 156.65ms에서 105.47ms가 됐다.
+- [#5815](https://github.com/ohah/zntc/pull/5815)는 코드 분할에서 모듈마다 다시 하던 심볼 등록을 마지막에 한 번으로 미뤘다. 5,051모듈짜리 합성 모노레포에서 420.37ms가 142.02ms가 됐다.
+
+이 수치는 PR에 적힌 특정 단계나 합성 예제의 값이다. 실제로 [#5805](https://github.com/ohah/zntc/pull/5805)는 해당 단계가 71% 줄었는데도 전체 시간은 실행 환경 차이로 판정할 수 없다고 적었다. `perf` 제목의 PR 100개 중 본문에 밀리초(ms) 측정값을 적은 것은 9개뿐이라, 나머지의 실행 시간 효과는 여기서 말할 수 없다.
+
+## 이름 대신 번호로, 그리고 eval이 못 보게 (10/13 \~ 10/20)
+
+#4819는 변환기가 만든 변수를 이름 문자열이 아니라 SymbolId(심볼마다 붙는 고유 번호)로 다루게 바꾸는 작업이다. 이름으로 찾으면 우연히 같은 글자를 만났을 때 틀린다. [#5614](https://github.com/ohah/zntc/pull/5614)가 좋은 예다. 완성된 코드에서 `= function 이름(` 모양을 찾아 지우던 후처리가, 사용자 문자열 안의 같은 글자까지 지우고 있었다. 이 후처리는 통째로 제거됐다.
+
+```mermaid
+flowchart LR
+  A["변환기가 변수 생성"] --> B["번호와 소속 스코프 등록"]
+  B --> C{"번호가 정확한가"}
+  C -->|예| D["충돌 없는 이름 결정"]
+  C -->|아니오| E["빌드 중단"]
+  D --> F["코드 출력"]
+```
+
+이번 구간의 방향은 "없으면 추측하지 말고 멈춘다"였다. CommonJS 래퍼의 런타임 이름([#5650](https://github.com/ohah/zntc/pull/5650)), namespace·enum을 감싸는 함수의 매개변수 이름([#5930](https://github.com/ohah/zntc/pull/5930))은 번호나 최종 이름이 없으면 오류가 된다. 10월 20일의 [#6078](https://github.com/ohah/zntc/pull/6078)은 나중에 연결하기로 미뤄 둔 임시 변수 참조가 정확한 번호에 이어졌는지 변환이 끝날 때 검사하고, 어긋나면 실패시킨다.
+
+변환 뒤에 의미 분석을 다시 돌리지 않아도 되는 문법도 계속 늘었다. 제목에 `retain`이 들어간 PR이 107개로 전체의 약 27%다. 그중 68개는 제목에 `async`, `super`, `constructor` 가운데 하나가 들어간다. ES5로 낮춘 async 메서드와 클래스·객체의 `super`가 주된 대상이었다는 뜻이다. 이 PR들의 본문에도 밀리초 단위 측정값은 없다.
+
+10월 19일과 20일에는 `eval`이 문제였다. 함수 안에서 직접 부른 `eval`은 그 자리의 변수 이름을 그대로 볼 수 있다. 변환기가 `_classThis` 같은 변수를 추가하면, 원래는 바깥 값을 읽던 `eval("_classThis")`가 엉뚱한 값을 읽는다. [#6033](https://github.com/ohah/zntc/pull/6033)이 만든 재현 입력 10개는 수정 전에 모두 실패했다. 이후 React Refresh, Emotion, JSX 런타임, 데코레이터, Worklet이 만드는 이름도 `eval`에 보이지 않게 바꿨고, 이틀 동안 제목에 `eval`이 들어간 PR만 16개다.
+
+## Zig 0.17, 그리고 다시 켠 CI (10/18 \~ 10/19)
+
+10월 18일 새벽 [#5973](https://github.com/ohah/zntc/pull/5973)이 기준 컴파일러를 Zig 0.17.0으로 올렸다. 표준 라이브러리와 빌드 API가 바뀐 곳을 고치고, 소스 전체를 새 포맷터로 다시 정리했다. Zig 테스트 7,117개는 통과했지만, 첫 전체 통합 실행에는 실패가 59개 있었다. PR은 대표 실패가 Zig 0.16으로 빌드한 `main`에서도 똑같이 난다고 확인했고, 통합 테스트 전체가 초록이라고 주장하지 않는다고 적었다. 곧이어 Bun도 1.3.11에서 1.4.3으로 올랐다([#5984](https://github.com/ohah/zntc/pull/5984)).
+
+이때까지 CI 워크플로는 꺼져 있었다. 실행 기록은 10월 18일 13시 36분에 다시 시작되고, 그날 끝까지 돈 `main` 실행은 모두 실패했다. 밤 9시 50분에 시작된 실행에서는 통합 테스트 40건이 실패했다. 원인은 19일 새벽에 나뉘어 풀렸다.
+
+- [#6024](https://github.com/ohah/zntc/pull/6024)는 코드 변화를 따라가지 못한 감사 검사 세 개를 다시 맞췄다.
+- [#6025](https://github.com/ohah/zntc/pull/6025)는 Zig와 JavaScript 양쪽에 따로 적힌 타깃 기능표가 어긋난 것을 맞췄다.
+- [#6026](https://github.com/ohah/zntc/pull/6026)은 번들에 함께 묶인 JSX 런타임에서 `_jsxs$2`를 찾지 못하던 E2E 실패를 고쳤다.
+- [#6029](https://github.com/ohah/zntc/pull/6029)는 이미 연결된 임시 변수 참조를 다시 연결하려다 멈추던 10건을 풀었다.
+- [#6030](https://github.com/ohah/zntc/pull/6030)은 남은 데코레이터 실패 1건을 고치고, 바뀐 이름에 맞춰 스냅샷 10건을 갱신했다.
+
+6시 39분에 [#6030](https://github.com/ohah/zntc/pull/6030)의 커밋 [`8fa8ebcc`](https://github.com/ohah/zntc/commit/8fa8ebcc0fb6ae1ec5ea8a8edba031d35015d3c2)으로 시작한 실행이 성공했다. 그 뒤 이 편의 마지막 커밋까지 `main` CI는 이 실행을 포함해 39회 성공, 1회 실패, 2회 취소다. 유일한 실패는 10월 20일 15시 34분의 [`516ac9bf`](https://github.com/ohah/zntc/commit/516ac9bf51682adc92120e580e9f408e7664d1f7)에서 난 CLI 테스트 2건이었고, 다음 커밋의 실행은 통과했다.
+
+## 10월 20일 시점
+
+TypeScript 제거 규칙, 모듈 실행 순서, 번들 경로의 문법 오류는 재현한 사례가 `main`에서 고쳐졌다. 큰 번들의 병목 몇 개가 사라졌고, 도구는 Zig 0.17과 Bun 1.4.3으로 옮겨졌다. 마지막 커밋의 CI도 성공이었다.
+
+끝나지 않은 것도 분명하다. #4819는 열려 있고, 이름을 고르는 경로([#6003](https://github.com/ohah/zntc/issues/6003))와 만든 뒤 이름으로 다시 찾는 경로([#6004](https://github.com/ohah/zntc/issues/6004))를 추적하는 하위 이슈도 이 시점에 열려 있었다. worker 설정을 다루는 상위 이슈 [#4603](https://github.com/ohah/zntc/issues/4603)은 이번에 대표 증상만 고쳐 열어 두었다. `main` CI가 거듭 취소되고 CI 없이 병합해 회귀가 쌓이는 문제를 적은 [#5486](https://github.com/ohah/zntc/issues/5486), 그리고 React Native의 최상위 `await`를 다루는 PR [#4631](https://github.com/ohah/zntc/pull/4631)도 열린 채다.
+
+배포도 없었다. 대기 중인 changeset 파일은 114개에서 119개로 늘었지만, 12월 25일에 확인한 최신 GitHub 릴리즈와 npm `@zntc/core`의 `latest`는 여전히 9월의 [v0.1.10](https://github.com/ohah/zntc/releases/tag/v0.1.10)이다.

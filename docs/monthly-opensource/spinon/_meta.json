@@ -33,5 +33,29 @@
     "name": "development-3",
     "label": "3-3. CSS를 화면에 올리고, Block·Flex·위치 지정을 쌓은 이틀",
     "tag": "26.10.12"
+  },
+  {
+    "type": "file",
+    "name": "development-4",
+    "label": "3-4. 스크롤·이미지·글자를 붙여 루트 HTML을 앱 첫 화면에 올린 여드레",
+    "tag": "26.10.20"
+  },
+  {
+    "type": "file",
+    "name": "development-5",
+    "label": "3-5. Grid 트랙 크기 계산에 쏟은 열하루",
+    "tag": "26.10.31"
+  },
+  {
+    "type": "file",
+    "name": "development-6",
+    "label": "3-6. 기본 HTML에 붙인 Grid와 여섯 줄의 조합",
+    "tag": "26.11.10"
+  },
+  {
+    "type": "file",
+    "name": "development-7",
+    "label": "3-7. 전용 Grid를 걷어 내고 넓힌 기본 HTML",
+    "tag": "26.12.24"
   }
 ]

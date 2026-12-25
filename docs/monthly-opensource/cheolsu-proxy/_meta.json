@@ -87,5 +87,11 @@
     "name": "development-12",
     "label": "3-12. 출시 뒤의 안정성 점검",
     "tag": "26.09.26"
+  },
+  {
+    "type": "file",
+    "name": "development-13",
+    "label": "3-13. V8을 덜어내고 QuickJS로",
+    "tag": "26.10.13"
   }
 ]

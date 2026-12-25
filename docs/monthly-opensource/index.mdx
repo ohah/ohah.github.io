@@ -354,3 +354,66 @@
 | 10-12 | [ohah/hwpjs](https://github.com/ohah/hwpjs) | 후보 산출물 [공개 테스트 2,064/2,064](https://github.com/ohah/hwpjs/commit/9ed04c7e)(main 미반영 코드), 차트 값 목록 UI |
 
 구현 범위와 검증 조건은 Maru [3-9](./maru/development-9)·[3-10](./maru/development-10)·[3-11](./maru/development-11), Hwpjs [3-11](./hwpjs/development-11)·[3-12](./hwpjs/development-12), ZNTC [3-23](./zts/development-23)·[3-24](./zts/development-24)·[3-25](./zts/development-25), Spinon [3-1](./spinon/development-1)·[3-2](./spinon/development-2)·[3-3](./spinon/development-3)에 정리했다. 개발기는 10월 12일까지를 다룬다.
+
+### 2026년 10월 중·하순 (10/13~10/31)
+
+이 구간부터는 며칠씩 이어진 작업을 한 줄로 묶었다. 한국 시간 기준이며, Maru·ZNTC·Spinon은 `main`에 들어간 날, Hwpjs는 `main` 커밋일을 따른다. 하루 단위 기록은 [오늘의 커밋](/today-commit/)에 있다.
+
+| 날짜 | 프로젝트 | 활동 |
+|------|---------|------|
+| 10-13 | [ohah/cheolsu-proxy](https://github.com/ohah/cheolsu-proxy) | 스크립팅 엔진을 V8 기반 deno_core에서 [QuickJS로 교체 #379](https://github.com/ohah/cheolsu-proxy/pull/379), 묶여 있던 [Rust 의존성 갱신 #378](https://github.com/ohah/cheolsu-proxy/pull/378) |
+| 10-13\~14 | [ohah/maru](https://github.com/ohah/maru) | 이미지를 공유 메모리로 보내 [터미널 브라우저의 멈칫 해소를 실측 #4444](https://github.com/ohah/maru/pull/4444), [외부 포매터 #4384](https://github.com/ohah/maru/pull/4384)·[보조 언어 서버 #4393](https://github.com/ohah/maru/pull/4393), [파일 저장을 메인 스레드 밖으로 #4391](https://github.com/ohah/maru/pull/4391) |
+| 10-13\~15 | [ohah/zntc](https://github.com/ohah/zntc) | TypeScript 타입과 enum 처리를 tsc에 맞추고, 최상위 `await`와 CommonJS 모듈의 실행 순서를 바로잡음 |
+| 10-13\~16 | [ohah/spinon](https://github.com/ohah/spinon) | Grid 배치 규칙, [시험용 코드를 제품 빌드에서 분리 #147](https://github.com/ohah/spinon/pull/147), [넘친 내용 자르기 #158](https://github.com/ohah/spinon/pull/158)·[스크롤 상태 #173](https://github.com/ohah/spinon/pull/173), PNG 이미지 크기 계산과 그리기 |
+| 10-15\~16 | [ohah/hwpjs](https://github.com/ohah/hwpjs) | 새 표를 [글자 자리에 배치](https://github.com/ohah/hwpjs/commit/a2c928c6)하고 쪽을 넘기게 함, [덧말 편집 엔진](https://github.com/ohah/hwpjs/commit/af73f543) |
+| 10-17 | [ohah/maru](https://github.com/ohah/maru) | [다른 이름으로 저장 #4469](https://github.com/ohah/maru/pull/4469), 준비에 실패해도 편집과 이력을 지키는 Undo |
+| 10-18 | [ohah/maru](https://github.com/ohah/maru) | 프로젝트 전체를 [Zig 0.17.0으로 이전 #4500](https://github.com/ohah/maru/pull/4500) |
+| 10-18\~20 | [ohah/hwpjs](https://github.com/ohah/hwpjs) | [차트 편집 엔진 통합](https://github.com/ohah/hwpjs/commit/d692aa1a), Zig 0.17 이전, 전체 native 검사를 끝까지 통과(건너뜀 1건) |
+| 10-18\~20 | [ohah/spinon](https://github.com/ohah/spinon) | 앱을 켜면 [번들에 든 index.html을 바로 그림 #326](https://github.com/ohah/spinon/pull/326), Grid 트랙 크기 계산 시작 |
+| 10-18\~19 | [ohah/zntc](https://github.com/ohah/zntc) | Zig 0.17로 옮긴 뒤 10월 19일 `main` CI가 다시 성공 |
+| 10-19\~23 | [ohah/maru](https://github.com/ohah/maru) | 인스펙터를 [독립 영역으로 분리 #4514](https://github.com/ohah/maru/pull/4514), [언어 서버 후보 열다섯 추가 #4528](https://github.com/ohah/maru/pull/4528)와 [Ruby #4543](https://github.com/ohah/maru/pull/4543), 끊긴 세션 호스트에 다시 붙지 않던 [재접속 결함 수정 #4553](https://github.com/ohah/maru/pull/4553) |
+| 10-21\~31 | [ohah/spinon](https://github.com/ohah/spinon) | Grid 트랙 크기 계산에 집중 — [중첩 Grid #442](https://github.com/ohah/spinon/pull/442), [순환 퍼센트 #469](https://github.com/ohah/spinon/pull/469), [자동 반복과 줄 이름 #530](https://github.com/ohah/spinon/pull/530)(PR 534개) |
+| 10-21\~31 | [ohah/zntc](https://github.com/ohah/zntc) | 변환 뒤 재분석이 필요한 문법을 줄임, [React Native 분할 번들의 초기화 #6270](https://github.com/ohah/zntc/pull/6270)와 [옮겨진 클래스 코드의 실행 환경 #6244](https://github.com/ohah/zntc/pull/6244) 수정(PR 432개). 10월 24일 밤 CI를 다시 끔 |
+| 10-24\~27 | [ohah/hwpjs](https://github.com/ohah/hwpjs) | [화면 없는 편집기 코어](https://github.com/ohah/hwpjs/commit/9bf716eb)와 패키지 구조, 문서 사이트와 전체 화면 데모 |
+| 10-26 | [ohah/heic](https://github.com/ohah/heic) | **새 저장소 공개, npm [0.1.0](https://www.npmjs.com/package/@ohah/heic)** — HEIC 정지 이미지를 픽셀로 푸는 TypeScript 라이브러리, 투명도·HDR·4:4:4 디코딩 |
+| 10-26 | [microsoft/vscode](https://github.com/microsoft/vscode) | [가상 문서를 다른 편집기로 다시 여는 결함 수정 #344151](https://github.com/microsoft/vscode/pull/344151) 제안 — 12월 25일 기준 미병합 |
+| 10-27\~31 | [ohah/maru](https://github.com/ohah/maru) | 구문 분석을 워커로 옮겨 [입력을 먼저 반영 #4653](https://github.com/ohah/maru/pull/4653), [괄호 색이 늦게 돌아오던 결함 수정 #4660](https://github.com/ohah/maru/pull/4660) |
+
+자세한 내용은 Maru [3-12](./maru/development-12), ZNTC [3-26](./zts/development-26)·[3-27](./zts/development-27), Hwpjs [3-13](./hwpjs/development-13)·[3-14](./hwpjs/development-14), Spinon [3-4](./spinon/development-4)·[3-5](./spinon/development-5), [Cheolsu Proxy 3-13](./cheolsu-proxy/development-13), [@ohah/heic](./heic/background)에 정리했다.
+
+### 2026년 11월
+
+| 날짜 | 프로젝트 | 활동 |
+|------|---------|------|
+| 11-01\~07 | [ohah/zntc](https://github.com/ohah/zntc) | 변수의 정체성과 이름을 나누는 [심볼 에픽 #4819](https://github.com/ohah/zntc/issues/4819)를 11월 7일에 닫음 |
+| 11-01\~10 | [ohah/spinon](https://github.com/ohah/spinon) | 앱의 [기본 HTML 경로에 Grid 연결 #1000](https://github.com/ohah/spinon/pull/1000), [minmax() #1086](https://github.com/ohah/spinon/pull/1086)·[fit-content() #1093](https://github.com/ohah/spinon/pull/1093)와 정렬·자동 배치(PR 411개) |
+| 11-02\~08 | [ohah/maru](https://github.com/ohah/maru) | 구문 색이 깜빡이지 않게 [분석을 기다리는 동안 강조 유지 #4707](https://github.com/ohah/maru/pull/4707), 늦게 온 언어 서버 응답이 엉뚱한 곳에 적용되던 문제 차단 |
+| 11-08 | [ohah/hwpjs](https://github.com/ohah/hwpjs) | **npm [0.1.0](https://github.com/ohah/hwpjs/releases/tag/%40ohah/hwpjs%400.1.0)** — Zig 엔진으로 다시 쓴 편집기와 CLI·MCP 서버 |
+| 11-09 | [ohah/hwpjs](https://github.com/ohah/hwpjs) | **npm [0.1.1](https://github.com/ohah/hwpjs/releases/tag/v0.1.1)**, 문서 읽기 속도 개선 |
+| 11-08\~16 | [ohah/zntc](https://github.com/ohah/zntc) | [using 자원 정리 #6960](https://github.com/ohah/zntc/pull/6960), [초기화 전 읽기 #6969](https://github.com/ohah/zntc/pull/6969)처럼 실행 시점이 어긋나던 결함 수정. 이후 한 달 남짓 커밋 없음 |
+| 11-10\~16 | [ohah/hwpjs](https://github.com/ohah/hwpjs) | 원본 표의 셀 병합·분할과 행·열 편집, 인쇄와 PDF, 양식 개체, HWPX 차트 만들기 |
+| 11-11\~15 | [ohah/maru](https://github.com/ohah/maru) | 에이전트가 쓰는 브라우저 도구 — [요청 막기 #4715](https://github.com/ohah/maru/pull/4715), [가짜 응답 #4717](https://github.com/ohah/maru/pull/4717), [기기 흉내 #4718](https://github.com/ohah/maru/pull/4718), [성능 기록 #4720](https://github.com/ohah/maru/pull/4720) |
+| 11-11\~16 | [ohah/spinon](https://github.com/ohah/spinon) | 여러 행에 걸친 항목의 자동 최소 높이를 경우별로 지원 |
+| 11-15\~20 | [ohah/maru](https://github.com/ohah/maru) | Claude Code용 [maru-browser 플러그인 #4727](https://github.com/ohah/maru/pull/4727), [탭 안에서 찾기 #4740](https://github.com/ohah/maru/pull/4740), [다운로드 #4750](https://github.com/ohah/maru/pull/4750)·[사이트 권한 #4753](https://github.com/ohah/maru/pull/4753) 관리, 에이전트 [확인 창 제거 #4737](https://github.com/ohah/maru/pull/4737) |
+| 11-21 | [ohah/heic](https://github.com/ohah/heic) | **npm 0.2.0** — [정지 이미지 디코딩 범위 확장 #4](https://github.com/ohah/heic/pull/4) |
+| 11-21\~22 | [ohah/hwpjs](https://github.com/ohah/hwpjs) | HWP5 [꺾은선](https://github.com/ohah/hwpjs/commit/ed9066e7)·[가로 막대](https://github.com/ohah/hwpjs/commit/766fda64)·[원형](https://github.com/ohah/hwpjs/commit/338723f1) 차트 만들기, 그림 삽입과 자르기, npm 0.1.2 |
+| 11-28\~29 | [ohah/hwpjs](https://github.com/ohah/hwpjs) | [원본 표의 셀 병합](https://github.com/ohah/hwpjs/commit/ec51374b), 나머지 차트 종류, 줄 배치를 재어 저장하기(29일 하루 320커밋) |
+
+자세한 내용은 Maru [3-13](./maru/development-13), ZNTC [3-28](./zts/development-28), Hwpjs [3-14](./hwpjs/development-14)·[3-15](./hwpjs/development-15), Spinon [3-6](./spinon/development-6)·[3-7](./spinon/development-7), [@ohah/heic](./heic/development-1)에 정리했다.
+
+### 2026년 12월 (12/1~12/24)
+
+| 날짜 | 프로젝트 | 활동 |
+|------|---------|------|
+| 12-02\~03 | [ohah/hwpjs](https://github.com/ohah/hwpjs) | 막대와 꺾은선을 함께 쓰는 [조합 차트](https://github.com/ohah/hwpjs/commit/c6319c84)와 차트 구조 편집, 도형·차트·수식·양식까지 인쇄 범위 확대 |
+| 12-03\~06 | [ohah/maru](https://github.com/ohah/maru) | 여러 에이전트에게 일을 맡기는 [에이전트 허브 #4767](https://github.com/ohah/maru/pull/4767), [CLI·MCP로 앱 전체 제어 #4766](https://github.com/ohah/maru/pull/4766), [에이전트 전용 화면 #4773](https://github.com/ohah/maru/pull/4773) |
+| 12-07\~12 | [ohah/spinon](https://github.com/ohah/spinon) | 행 높이에 쓰는 [fit-content(calc()) #1396](https://github.com/ohah/spinon/pull/1396), 측정 방법과 근거 문서 정리 |
+| 12-13 | [ohah/maru](https://github.com/ohah/maru) | 창 밖 프로그램이 쓰는 [외부 제어 토큰 #4788](https://github.com/ohah/maru/pull/4788) |
+| 12-13\~21 | [ohah/hwpjs](https://github.com/ohah/hwpjs) | 차트 종류별 인쇄, 표 셀 안에 [그림](https://github.com/ohah/hwpjs/commit/bc55570b)·[수식](https://github.com/ohah/hwpjs/commit/284a5e94)·[차트](https://github.com/ohah/hwpjs/commit/d6d00785) 넣고 편집하기 |
+| 12-19\~22 | [ohah/zntc](https://github.com/ohah/zntc) | [Zig 0.17.1](https://github.com/ohah/zntc/commit/3731b52b), 번들러를 [네 층으로 분리](https://github.com/ohah/zntc/commit/5d0c9ef8), 개발 서버가 읽은 파일을 모두 따라가게 함 |
+| 12-20\~24 | [ohah/spinon](https://github.com/ohah/spinon) | Flex 안의 Grid와 위치 고정, 기본 HTML의 글자 정렬·테두리·그림자·둥근 모서리·투명도 |
+| 12-22\~24 | [ohah/hwpjs](https://github.com/ohah/hwpjs) | 저장하지 않고 이어지는 표 편집, 큰 문서의 [입력 속도 개선](https://github.com/ohah/hwpjs/commit/e46515fd), 한컴 규칙에 맞춘 [줄 나눔](https://github.com/ohah/hwpjs/commit/db3a7e9b) |
+| 12-22\~24 | [ohah/maru](https://github.com/ohah/maru) | Chromium 탭의 소스 보기·DevTools·인쇄, 웹 탭 엔진의 기본값을 「자동」으로 변경, [CEF 156](https://github.com/ohah/maru/commit/22860985) |
+| 12-23\~24 | [ohah/zntc](https://github.com/ohah/zntc) | 변환한 코드를 [Node 실행 결과와 다시 대조](https://github.com/ohah/zntc/commit/15befa18), React Native 0.89 지원 |
+
+자세한 내용은 Maru [3-13](./maru/development-13), ZNTC [3-28](./zts/development-28), Hwpjs [3-15](./hwpjs/development-15)·[3-16](./hwpjs/development-16), Spinon [3-7](./spinon/development-7)에 정리했다. 개발기는 12월 24일까지를 다룬다.

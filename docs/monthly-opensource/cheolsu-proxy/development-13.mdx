@@ -1,0 +1,62 @@
+---
+title: 3-13. V8을 덜어내고 QuickJS로
+date: 2026-10-13
+---
+
+# 3-13. V8을 덜어내고 QuickJS로 (10/13)
+
+[앞 편](./development-12)은 8월 17일의 로컬 실행·타입 수정에서 끝났다. 그 뒤 공개 `main`의 다음 커밋은 10월 13일에 들어왔다. 이날 PR 두 개, 커밋 13개가 병합됐고 기준이 된 마지막 커밋은 [`7920e5e6`](https://github.com/ohah/cheolsu-proxy/commit/7920e5e62052db3ac5bc8a0f963434109ee8f835)이다. 하나는 Rust 의존성을 최신으로 올리는 [#378](https://github.com/ohah/cheolsu-proxy/pull/378), 다른 하나는 스크립트를 실행하는 엔진을 통째로 바꾼 [#379](https://github.com/ohah/cheolsu-proxy/pull/379)다. 날짜는 한국 시간이다.
+
+## 묶여 있던 버전 풀기 (10/13)
+
+13시 2분에 병합된 #378은 단순한 버전 올리기만은 아니었다. 그동안 WebSocket 라이브러리 `tokio-tungstenite`는 짝이 되는 `hyper-tungstenite` 때문에 0.28에 묶여 있었다. 프록시가 두 라이브러리의 연결을 같은 타입으로 이어 붙이므로 한쪽만 올릴 수 없는데, 짝이 0.30을 내면서 [함께 올릴 수 있게 됐다](https://github.com/ohah/cheolsu-proxy/commit/1598121508b8ecb4e3a645692dd057f4e9e888f9).
+
+앞 편에서 nightly Cargo 때문에 넣었던 우회 설정도 걷어냈다. 원인이던 문제가 `tauri-build` 2.7.0에서 고쳐졌기 때문이다. 다만 설정을 지우면 nightly에서 테스트 실행 파일의 위치가 바뀌어 OpenSSL 라이브러리를 찾지 못하므로, [새 위치용 경로](https://github.com/ohah/cheolsu-proxy/commit/200abcdb45e115f25adb5f30e53fa0e618d326f1)를 추가했다.
+
+YAML을 읽는 `serde_yml`은 0.0.13으로 올렸다가 같은 PR에서 [`serde_norway`로 교체](https://github.com/ohah/cheolsu-proxy/commit/07b884ad3dd01099364a22d5c87bbfc532f66d51)했다. 보안 권고(RUSTSEC-2025-0068)가 등록됐고 저장소도 보관 처리돼, 고친 버전이 없는 상태였다. MCP 서버가 쓰는 `rmcp`는 1.7에서 3.5로 크게 올랐지만, 이 저장소가 쓰는 범위에서는 타입 이름 두 개를 바꾸는 것으로 충분했다.
+
+## V8에 맡긴 일이 많지 않았다 (10/13)
+
+철수 프록시는 사용자가 쓴 TypeScript로 요청과 응답을 바꿀 수 있다. [3-5](./development-5)에서 만든 이 기능은 Deno의 핵심 라이브러리인 `deno_core`로 V8을 실행했다. [기술 스택](./tech-stack) 글에서는 QuickJS를 두고 가볍지만 성능이 V8보다 떨어진다는 이유로 고르지 않았다고 적었다.
+
+#379는 그 선택을 뒤집으며 이유를 두 가지로 적는다. 첫째, `deno_core`를 실제로는 V8 실행, 타이머 하나, 메모리 제한, 강제 종료에만 쓰고 있었다. TypeScript를 JavaScript로 바꾸는 일은 `oxc`가 하고, 파일이나 네트워크 같은 Deno API는 스크립트에 열어 주지 않는다. 그런데도 V8은 데스크톱·CLI·MCP·TUI 실행 파일 모두에 들어갔다.
+
+둘째, 라이브러리의 큰 변경이 잦았다. 바로 앞의 #378에서도 V8 연결 크레이트가 통째로 바뀌어 [선언을 고쳐야 했다](https://github.com/ohah/cheolsu-proxy/commit/38943ee111018ecb756908e6797b077c08f73a68). 교체 뒤 PR에 적힌 릴리스 빌드 크기는 이렇다(Apple Silicon macOS 기준).
+
+| 실행 파일 | V8 | QuickJS |
+| --- | --- | --- |
+| cheolsu-proxy-mcp | 44.4MB | 6.7MB |
+| cheolsu-tui | 52.1MB | 12.1MB |
+
+잠금 파일의 패키지도 987개에서 933개로 줄었다.
+
+## 멈추고 기다리는 일을 다시 만들기 (10/13)
+
+[엔진 교체 커밋](https://github.com/ohah/cheolsu-proxy/commit/bb3cf3abd8f7ec7e5df8310a2f4681e67f914a9c)에서 손이 간 곳은 문법 실행보다 그 주변이다. 비동기 훅이 끝나기를 기다리는 반복을 작은 이벤트 루프로 직접 만들었다. 훅은 요청이나 응답이 지나갈 때 불리는 사용자 함수다.
+
+```mermaid
+flowchart LR
+  A[훅 실행] --> B[밀린 작업 처리]
+  B --> C{결과가 나왔나}
+  C -->|예| D[결과 반환]
+  C -->|아니요| E[타이머 대기]
+  E --> B
+```
+
+타이머를 기다릴 때는 최대 50ms씩 끊어 자고, 그때마다 강제 종료 요청이 왔는지 본다. 예전에는 60초짜리 타이머를 기다리는 훅이 시간 초과로 끝나도 엔진 스레드는 타이머가 끝날 때까지 묶여 있었는데, 이제 바로 풀린다. 기다릴 작업도 타이머도 없는데 끝나지 않는 Promise는 무한정 기다리지 않고 오류로 처리한다.
+
+메모리 제한은 같은 64MB지만 방식이 단순해졌다. V8에서는 한계에 가까워지면 한도를 잠시 올리고 실행을 끊는 콜백을 [6월에 붙여](https://github.com/ohah/cheolsu-proxy/commit/67a2438175bb26d8b70ee3a0a16de1f4f83e91ba) 데몬이 함께 죽는 것을 막았다. QuickJS는 한도를 넘으면 JavaScript 예외를 내므로 해당 훅만 실패한다. 기존 스크립트가 다르게 돌지 않도록, 기본값이 엄격 모드인 QuickJS를 이전처럼 느슨한 모드로 실행하는 설정도 넣었다.
+
+## 스크립트를 쓰는 사람에게 달라지는 점 (10/13)
+
+얻은 것만 있는 교체는 아니다. QuickJS에는 실행 중에 코드를 기계어로 바꾸는 JIT가 없어, 계산이 많은 스크립트는 V8보다 느리다. PR은 요청마다 작은 JSON을 고치는 일반적인 훅에서는 체감이 적다고 보지만, 속도를 잰 수치는 싣지 않았다. 지역별 날짜·숫자 형식을 맡는 `Intl`도 없어서 `toLocaleString()`은 기본 형식으로 나온다. 반대로 `atob`·`btoa`와 `performance`는 새로 생겼다.
+
+문서의 오류도 하나 드러났다. `TextEncoder`·`TextDecoder`·`structuredClone`을 V8 내장 기능이라고 안내했지만, 실제로는 이전 엔진에서도 쓸 수 없었다. [문서 커밋](https://github.com/ohah/cheolsu-proxy/commit/7920e5e62052db3ac5bc8a0f963434109ee8f835)에서 셋을 사용할 수 없는 기능으로 옮겼다.
+
+## 10월 13일 시점
+
+- **된 것**: 두 PR 모두 `main`에 병합됐다. 기존 스크립팅 테스트 40개와 새 회귀 테스트 8개가 통과했고, PR에 적힌 전체 결과는 프록시 코어와 데스크톱을 뺀 워크스페이스 1,130개, 프록시 코어 344개 통과다.
+- **확인하지 못한 것**: 데스크톱 앱에서 실제 스크립트를 불러와 훅을 돌려 보는 수동 확인은 #379의 점검 목록에 빈칸으로 남았다. #378의 데스크톱 앱 실행과 릴리스 빌드 확인도 마찬가지다.
+- **남은 것**: Tauri용 MCP 플러그인이 아직 옛 버전을 요구해 `tokio-tungstenite` 0.28이 의존성에 함께 남아 있다.
+
+12월 25일 확인 시점에 이 변경을 담은 새 GitHub 릴리즈는 없다. 최신 릴리즈는 6월의 [v0.1.2](https://github.com/ohah/cheolsu-proxy/releases/tag/v0.1.2)이고, 그 태그의 소스는 스크립트 엔진으로 `deno_core`(V8)를 쓴다.

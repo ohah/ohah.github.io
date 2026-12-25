@@ -1,0 +1,72 @@
+---
+title: 3-14. 화면 없는 편집기로 다시 묶어 npm에 내놓다
+date: 2026-11-20
+---
+
+# 3-14. 화면 없는 편집기로 다시 묶어 npm에 내놓다 (10/21 \~ 11/20)
+
+[지난 편](./development-13)은 npm의 최신 버전이 아직 3월의 Rust 판이라는 말로 끝났다. 이번 한 달 사이 그것이 바뀌었다. Zig 엔진 위에 화면 없이도 도는 편집기 코어를 만들고, 같은 엔진을 쓰는 CLI와 AI 도구용 서버까지 묶어 `@ohah/hwpjs` 0.1.0과 0.1.1로 냈다.
+
+이 편은 3-13의 기준 커밋 다음인 10월 24일 17:35 KST부터 11월 16일 05:38 KST의 [`e461a97c`](https://github.com/ohah/hwpjs/commit/e461a97c445770f399e25f48a20ce43f954cd522)까지 529커밋을 다룬다. 10월 21일부터 23일까지, 11월 17일부터 20일까지는 공개 커밋이 없다. 이번에도 PR 없이 `main`에 직접 커밋했다. 종류별로는 `feat` 145개, `fix` 115개, `docs` 77개, `test`와 `build`가 65개씩이다. 집계 기준은 지난 편과 같다.
+
+| 기간 | 커밋 | 들어간 것 |
+|------|------|-----------|
+| 10/24 \~ 10/31 | 246 | 편집기 코어, 패키지 구조, 문서 사이트와 공개 데모, 서식 대화상자, 이력·입력 속도 |
+| 11/2 \~ 11/8 | 81 | 표 셀 서식, 새 문서, CLI·MCP, npm 0.1.0 |
+| 11/9 \~ 11/16 | 202 | npm 0.1.1, 읽기 속도, 표 구조 편집, 인쇄·PDF, 양식, 차트·수식 |
+
+## 화면 없이도 도는 편집기 (10/24 \~ 10/27)
+
+그때까지 공개 JS API는 포맷별 실험용 편집기였고, 선택과 입력, Worker 연결은 미리보기 화면 코드에 있었다. 10월 24일 밤 [`9bf716eb`](https://github.com/ohah/hwpjs/commit/9bf716eb156f9df0e9f0bd508f8314c5883361c8)에서 화면을 모르는 코어 패키지를 새로 만들었다. 문서 원본과 저장, 실행 취소 이력은 계속 Zig 엔진이 갖고, 코어는 상태를 읽어 보여 주고 명령을 차례로 전달하는 일만 맡는다.
+
+이어 문서마다 독립된 Worker(브라우저의 별도 실행 스레드)를 쓰는 연결([`63c018cc`](https://github.com/ohah/hwpjs/commit/63c018ccd33832a11b01fb3b0ff2107e8ad69eff)), 검색과 클립보드([`878276aa`](https://github.com/ohah/hwpjs/commit/878276aacfb9b53018b8995326c37561ff7fb90b)), JSON으로 바꾸는 단축키([`a9a764ac`](https://github.com/ohah/hwpjs/commit/a9a764ace44175df08182748e52841f0d002d833))가 붙었다. 10월 26일에는 코어와 Vanilla·React·Svelte·React Native 연결 패키지, 데모 앱을 한 저장소 구조로 묶었다([`756611a1`](https://github.com/ohah/hwpjs/commit/756611a1dcde7ea2793a4176a12358c1502b0213)). 같은 날 검증을 마친 엔진 코드도 파일 647개, 추가 36,417줄로 합쳤다([`50ad5257`](https://github.com/ohah/hwpjs/commit/50ad525719c84e54013601276366b50716d6aaae)). 지난 편까지 안 되던 HWP5 새 표 만들기가 이 커밋으로 엔진에 들어왔다.
+
+문서 사이트도 새 엔진 기준으로 바꿨다. 10월 25일 GitHub Pages에 API 안내를 올리고([`27cd63ea`](https://github.com/ohah/hwpjs/commit/27cd63ea8c1680f36df50e140317dec7575b17e1)), 다음 날 전체 화면 편집기([`590a0a6d`](https://github.com/ohah/hwpjs/commit/590a0a6d0339b3fc29cd0d3768661c4dbefa1107))와 실제 API를 실행해 보는 페이지([`f08c4dd7`](https://github.com/ohah/hwpjs/commit/f08c4dd77bb3180e828bb8df7224ccfe3eb2c3a7))를 붙였다. React Native는 iOS 시뮬레이터 한 기기에서 두 포맷의 편집·실행 취소·저장까지 확인했다([`4fc040aa`](https://github.com/ohah/hwpjs/commit/4fc040aa85eb56e08feb4674495caaf920ef825c)). Android는 아직 명시적으로 거부하고, 실제 iPhone과 한글 입력기는 검증하지 않았다.
+
+## 빠르게 누를 때 밀리지 않게 (10/25 \~ 11/10)
+
+참조 문서를 전수로 감사하고 시간을 재면서 느린 곳이 드러났다. 큰 HWPX 편람 문서는 연 직후 편집을 시작하는 데 20.8초가 걸렸다. 방금 만든 화면 데이터를 똑같이 한 번 더 만들고 있었기 때문이다. 첫 결과를 한 번만 물려주자 0.57초가 됐다([`eaedf36e`](https://github.com/ohah/hwpjs/commit/eaedf36e9ab7d6e6f008e1e73ad4efa23eb9cb63)).
+
+실행 취소는 횟수와 속도를 모두 고쳤다. 16회였던 기본 이력 한도를 256개와 메모리 예산으로 바꿨고([`ac196c07`](https://github.com/ohah/hwpjs/commit/ac196c0720a438871af26228051bcd3e738e15c6)), 입력 100번을 모두 되돌리고 다시 실행하는 것까지 확인했다. HWPX에서는 본문 글자만 바뀌었을 때 글꼴과 서식 목록이 든 헤더를 다시 읽지 않게 했다([`dcbb7259`](https://github.com/ohah/hwpjs/commit/dcbb7259cd53acb4b2a6a15993f40d5bab07c018)). 64번 연속 실행 취소가 20.4초·20.6초에서 두 번 모두 7.5초로 줄었다. 표본이 둘뿐인 한 문서의 측정이라 일반적인 속도로 넓히지 않는다.
+
+버린 시도도 기록으로 남겼다. 글꼴 색인을 재사용하는 후보는 정확성 검사를 통과했지만 두 번의 비교에서 각각 0.3%와 3.4% 느렸다([`70e34711`](https://github.com/ohah/hwpjs/commit/70e34711b128d71db762c7bfe4dbc141026b1f4d)). 앞쪽 페이지의 배치를 재사용하는 실험 세 가지도 중앙값이 0.8%에서 12.8%까지 나빠져 채택하지 않았다([`f79fdea2`](https://github.com/ohah/hwpjs/commit/f79fdea25f059ee10b1af89f3bba053a661ebd25)).
+
+11월 9일에는 같은 문서를 rhwp(HWP 문서를 다루는 다른 공개 프로젝트)의 CLI와 비교했다([`c41faf2b`](https://github.com/ohah/hwpjs/commit/c41faf2bfb44a7400cd332d18df2714444bfb677)). HWPX 본문 읽기는 hwpjs 0.1.0이 111ms, rhwp 0.9.0이 13ms였다. 한쪽은 Node에서 WASM을 실행하고 다른 쪽은 네이티브 실행 파일이라 언어나 파서만의 비교는 아니다. 그래도 이미 읽은 XML을 조회할 때마다 다시 읽는 구조가 확인됐고, 한 번 읽은 결과를 나눠 쓰는 수정이 이어졌다([`20f255da`](https://github.com/ohah/hwpjs/commit/20f255da374a303bcf0dc04c0c2bf481b4e3b759), [`bcde646d`](https://github.com/ohah/hwpjs/commit/bcde646db4c8a1c44cdbed1bff949d3082306dff)). 11월 10일 새벽에는 같은 프로세스 안에서 잰 읽기 시간이 약 17ms까지 내려왔지만, 같은 조건의 rhwp보다 여전히 약 3.4배 길다([`450c3a62`](https://github.com/ohah/hwpjs/commit/450c3a62dbf21d853b47c03521b678700c768592)).
+
+## 원본 표의 모양과 구조를 고치다 (11/4 \~ 11/11)
+
+3-13까지 원본 표에서는 셀 안 글자와 셀 크기를 고칠 수 있었다. 11월 첫 주에는 표 모양을 다루는 기능이 늘었다. 새 데모의 셀 크기 창([`07ebadc7`](https://github.com/ohah/hwpjs/commit/07ebadc73bc2d597aef2464947de16ce568a7a49)), 단색 배경([`185cf488`](https://github.com/ohah/hwpjs/commit/185cf4885686e7c121be98c8181842434989ee03)), 바깥 테두리([`99eb91e1`](https://github.com/ohah/hwpjs/commit/99eb91e1567038b1da491e936cefca5c55d998e6)), 대각선([`2d21f63f`](https://github.com/ohah/hwpjs/commit/2d21f63f02878fac14324e3d4d5ac2fd92be3f10))이 차례로 들어갔고, 여러 셀이나 표 전체에 한 번에 적용하고 한 번에 되돌릴 수 있다([`8ff5439a`](https://github.com/ohah/hwpjs/commit/8ff5439aa73f8bdb7f1b20294fc6e86e52a55d75)).
+
+구조 편집은 단계를 나눠 들어왔다. 먼저 편집 중에 새로 만든 표에서 행과 열을 넣고 빼 보고([`383ce283`](https://github.com/ohah/hwpjs/commit/383ce283cfe69797dd8019aeabe8d99da1a84537)), 원본 표는 파일을 새로 써 내는 변환으로 검증했다([`1c8a58f1`](https://github.com/ohah/hwpjs/commit/1c8a58f193e3b814b62515b9a15d782a92236c12)). 그다음에야 열려 있는 문서에서 원본 표의 행·열을 고치고 실행 취소할 수 있게 했다([`e35d90ff`](https://github.com/ohah/hwpjs/commit/e35d90ffcc1ae3c68aea134e38e4abffaff4843f)).
+
+11월 11일에는 HWPX 셀 합치기([`102ededc`](https://github.com/ohah/hwpjs/commit/102ededce665922f9bcfc72110a978ef05a0a59c))와 나누기([`761d1a3c`](https://github.com/ohah/hwpjs/commit/761d1a3c68f65951df8c127dd86d613d0e731307)), HWP5 셀 나누기([`e3a9f00e`](https://github.com/ohah/hwpjs/commit/e3a9f00eb3401a3c2c2f74e44103fe518fed5c08))가 하루에 들어왔다. HWP5는 처음에 병합되지 않은 셀만 나눌 수 있었고, 같은 날 이미 합쳐진 셀까지 넓혔다([`6405d90e`](https://github.com/ohah/hwpjs/commit/6405d90ea4ee1a727e48134924ce8e93d7c0a7c5)). 그날 밤에는 누리 예제의 첫 표에서 행을 넣고 지울 수 있게 줄 배치 캐시 처리를 고치고, 외부 명령 뒤에 입력한 글자를 되돌릴 때 이력이 어긋날 수 있던 문제도 함께 고쳤다([`ba74e17d`](https://github.com/ohah/hwpjs/commit/ba74e17dc1e4a0132e6bafc09a121b514de441b3)). 필드나 복잡한 개체가 든 표는 여전히 거부할 수 있다.
+
+## CLI와 MCP, 그리고 npm 0.1.0 (11/7 \~ 11/10)
+
+11월 7일 밤 HWP5와 HWPX를 터미널에서 읽고 고치는 CLI가 들어왔다([`c2275184`](https://github.com/ohah/hwpjs/commit/c227518454be0a5d77ee1de76403bf8fd4055f60)). 하루 만에 문서 정보·그림 추출·새 문서·여러 편집을 묶어 적용하는 명령이 붙었고, 같은 기능을 MCP 서버로도 제공한다([`7fc17611`](https://github.com/ohah/hwpjs/commit/7fc1761118ee17fc1afb1205c9740b1f8a0b5b0a)). MCP는 AI 도구가 외부 프로그램을 부르는 공통 규약이다. 두 경로 모두 원본을 덮어쓰지 않고 새 파일로만 저장하며, 읽을 때 얻은 원본 해시가 달라졌으면 편집을 거부한다.
+
+[0.1.0](https://github.com/ohah/hwpjs/releases/tag/%40ohah%2Fhwpjs%400.1.0)은 11월 8일 18:36 KST에 npm에 올라갔다. Rust 판의 다음 번호지만 호환 버전은 아니다. 변환 함수 네 개가 중심이던 API가 문서를 열어 편집하고 저장하는 API로 바뀌었고, 옛 `toHtml`이나 `toJson`은 들어 있지 않다. 공개 예제 91개 파일을 rc.10과 비교하면 양쪽 모두 읽은 것이 44개, 새로 읽히는 것이 45개, 반대로 기본 CLI에서 거부된 것이 2개였다.
+
+옛 HTML 변환에서 표 셀이 한곳에 겹치던 이슈 [#109](https://github.com/ohah/hwpjs/issues/109)도 이날 닫았다. 다만 고쳐서가 아니라 구조가 바뀌어 더 진행하지 않는다는 뜻의 `not planned`다. 릴리즈 노트에도 같은 문서로 수정을 확인한 것이 아니라고 적었다.
+
+[0.1.1](https://github.com/ohah/hwpjs/releases/tag/v0.1.1)은 11월 9일 03:11에 나왔다. 직전에 MCP 전용 패키지를 따로 냈다가([`64900f80`](https://github.com/ohah/hwpjs/commit/64900f80e9f58e535659c3037c2e989af4a0963e)), 30분이 채 지나지 않아 SDK·CLI·MCP를 한 패키지로 되돌렸다([`6c2b2d7e`](https://github.com/ohah/hwpjs/commit/6c2b2d7ec51d2c533686a46d7ab2dde12fcbb892)). MCP 도구는 12개에서 16개로 늘었고, 표 삭제와 그림 삽입·교체, 문서의 의미 구조만 담는 HTML 내보내기가 추가됐다. 이튿날에는 데모와 문서는 계속 배포하되 npm 게시는 확인을 거친 뒤에만 한다는 규칙을 문서에 넣었다([`a806f241`](https://github.com/ohah/hwpjs/commit/a806f241629ff31effe195431a70fe5e29c711e0)). 0.1.1 뒤에 들어온 기능은 소스와 웹 데모에만 있고, 이 기간의 npm 버전에는 없다.
+
+## 인쇄, 양식, 차트까지 넓힌 웹 편집기 (10/26 \~ 11/16)
+
+공개 데모는 10월 26일부터 편집기다운 모양을 갖춰 갔다. 글자와 문단 서식을 정하는 창([`6096c9ae`](https://github.com/ohah/hwpjs/commit/6096c9ae14bd263635be70f4cea9b7b7691f13bc))을 시작으로 글자색, 문서 통계, 기호 입력, 언어별 글꼴 창이 이어졌다. 10월 30일에는 열어 볼 수 있는 예제를 101개로 늘려 배포했다([`77a08d48`](https://github.com/ohah/hwpjs/commit/77a08d489566a457b34cb15e598af73aea34a4e4)). 예제가 열린다는 것과 그 문서의 모든 기능을 편집할 수 있다는 것은 다르다고 문서에 구분해 두었다. HWP5의 긴 각주를 다음 쪽으로 이어 그리는 배치([`1207cf70`](https://github.com/ohah/hwpjs/commit/1207cf705d786ba60b3da3870c72e0fc9e958508))도 이때 들어갔고, 곧 표가 하나 섞인 각주까지 넓혔다([`c42d005f`](https://github.com/ohah/hwpjs/commit/c42d005fb50147dcd81410b4fe34b224bdb9b568)).
+
+11월 11일은 107커밋으로 이 기간에서 가장 바쁜 날이었다. 문서 전체에서 찾은 글자를 한 번에 바꾸고 한 번에 되돌리는 명령([`98128611`](https://github.com/ohah/hwpjs/commit/9812861189938aaf0653122197b82d9a01c8b222)), 쪽별 인쇄 미리보기와 PDF 저장([`47dff259`](https://github.com/ohah/hwpjs/commit/47dff25965fd65a1f014a76cf64791fd8db5930e)), 용지 설정([`8bb1a0f3`](https://github.com/ohah/hwpjs/commit/8bb1a0f38d0b74b5b1b653928fc2736a59c778ac)), HWPX의 라디오 버튼과 글자 양식 편집([`0783b34a`](https://github.com/ohah/hwpjs/commit/0783b34aa4038a78add3490353454ffb3236622f))이 들어왔다. PDF는 각 쪽을 이미지로 담는 방식이라 글자를 검색하거나 선택할 수는 없다.
+
+같은 날 원본 문단의 번호와 글머리표도 화면에 그리기 시작했다([`8dd616de`](https://github.com/ohah/hwpjs/commit/8dd616de36c1b9d26c826abd5f185b27a0d0a531)). 화면에만 덧그리는 값이라 원문 글자 위치나 복사한 글에는 섞이지 않는다. 다른 HWPX 문서를 끼워 넣는 기능은 줄 안에 표가 든 문서까지 받는다([`113137c6`](https://github.com/ohah/hwpjs/commit/113137c60f8336b13a7a747f2574b778acd0d698)). 그림이나 필드처럼 아직 옮기지 못하는 내용이 있으면 일부만 넣지 않고 적용 전에 파일 전체를 거부한다.
+
+11월 14일부터는 HWPX의 차트와 수식이었다. 이미 있는 차트의 값과 수식을 고치는 창([`1993d202`](https://github.com/ohah/hwpjs/commit/1993d2029444f4e7b809615f7ccdac18908013ca))을 먼저 만들고, 본문 커서 자리에 새로 넣는 기능([`65e37069`](https://github.com/ohah/hwpjs/commit/65e370697994638b091a97687abf1e3c0e1d419d))을 더했다. 처음에는 세로 막대형 하나였지만 하루 뒤 만들 수 있는 차트가 16가지로 늘었다([`2d97772f`](https://github.com/ohah/hwpjs/commit/2d97772f8c5759a97f6cfcc7bbe7759628e086d9)). 3D 차트는 2D 화면에 그린 근사치이고, HWP5에서는 아직 차트를 만들 수 없다.
+
+화면에서 드러난 결함도 고쳤다. 차트가 든 문장을 드래그하면 선택 색이 막대와 눈금을 덮었고([`0c1c4e4a`](https://github.com/ohah/hwpjs/commit/0c1c4e4abcca234cab03eb1f6aa14fca8ce22407)), 차트가 있는 문서에 글자를 치는 동안 차트가 사라지며 줄 수가 5줄과 13줄 사이를 오갔다([`e41e7aec`](https://github.com/ohah/hwpjs/commit/e41e7aece065f2118a77aaf73356b968a13afd0f)). 마지막 날에는 HWP5 수식을 화면에 표시하고, 차트와 글상자의 크기와 위치를 바꾸는 기능([`93aee338`](https://github.com/ohah/hwpjs/commit/93aee3381785da3f2ba21f6035113329f916a7c5))이 들어왔다. 크기와 위치 편집은 HWPX의 차트·글상자와 HWP5의 글상자가 대상이다.
+
+## 11월 20일 시점
+
+npm에서 설치할 수 있는 최신 버전은 0.1.1이다. 브라우저의 공개 데모와 터미널의 CLI, AI 도구용 MCP가 모두 같은 Zig 엔진을 바탕으로 한다. 두 포맷 모두 새 문서를 만들고, 표를 넣고, 조건이 맞는 원본 표의 행·열과 셀 모양을 고칠 수 있다.
+
+전체 native 검사는 다시 숙제가 됐다. 10월 27일에는 4,900개 통과에 건너뜀 1로 끝났지만, 11월 12일에 기록한 통합 후보는 5,680개 중 5,482개 통과, 건너뜀 44, 실패 154였다([`a0b2e99f`](https://github.com/ohah/hwpjs/commit/a0b2e99fdfa6f71fbbd8bad3ecfa6e816fae9b32)). 실패 가운데 143개는 검사가 읽을 예제 파일의 경로가 그 후보에 없었다고 조사됐지만, 기록은 이것을 환경 문제로 확정하지 않는다. 마지막 기능 커밋도 외부 예제가 없어 전체 검사는 따로 남긴다고 적었다.
+
+남은 것은 여전히 많다. 한글과 같은 쪽 배치는 입증하지 못했고, HWP5는 편집 뒤 원본의 줄 배치를 그대로 쓸 수 없어 저장할 때 별도 동의가 필요할 수 있다. 검색되는 PDF, HWP5 차트 만들기, 셀 안의 새 차트, React Native의 Android 지원도 남았다. 11월 10일 이후의 표 구조 편집과 인쇄, 차트는 다음 npm 버전을 기다린다.

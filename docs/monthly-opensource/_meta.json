@@ -94,5 +94,12 @@
     "label": "Spinon (GPU 기반 UI 프레임워크 실험)",
     "collapsed": true,
     "collapsible": true
+  },
+  {
+    "type": "dir",
+    "name": "heic",
+    "label": "@ohah/heic (TypeScript HEIC 디코더)",
+    "collapsed": true,
+    "collapsible": true
   }
 ]

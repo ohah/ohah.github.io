@@ -1,0 +1,100 @@
+---
+title: 3-28. 심볼 에픽을 닫고, 다시 Node와 맞춰 보다
+date: 2026-12-24
+---
+
+# 3-28. 심볼 에픽을 닫고, 다시 Node와 맞춰 보다 (11/1 \~ 12/24)
+
+[3-27](./development-27)에 이어, 이 편은 심볼 에픽 [#4819](https://github.com/ohah/zntc/issues/4819)의 마지막 일주일에서 시작한다. 에픽은 11월 7일에 닫혔다. 그 뒤 아흐레는 주로 코드가 실행되는 시점이 원본과 어긋나는 결함을 고쳤다. 한 달 남짓 커밋이 없던 `main`은 12월 19일부터 번들러 구조, 개발 서버, 변환 결과 대조로 다시 움직였다.
+
+다루는 범위는 10월 31일 23:59 KST의 [`3fb6e6a8`](https://github.com/ohah/zntc/commit/3fb6e6a86e179bee3849bff0abc4c59e6089f925) 이후부터 12월 24일 22:02 KST의 [`a321946e`](https://github.com/ohah/zntc/commit/a321946e133ba1c8480a150f78104d87f6cd70b3)까지, 공개 `main`에 들어간 641커밋이다. 11월의 585커밋 구간에서 병합된 PR은 411개([#6557](https://github.com/ohah/zntc/pull/6557)부터 [#6978](https://github.com/ohah/zntc/pull/6978)까지)이고, 12월의 56커밋 구간에는 병합된 PR이 없다. 커밋 제목은 `fix` 400개, `test` 194개, `perf` 24개, `refactor` 14개, `docs` 5개, `chore`와 `feat` 각 2개다.
+
+| 구간 | 커밋 | 핵심 |
+|------|------|------|
+| 11/1 \~ 11/7 | 523 | 재분석 없는 심볼 유지, import를 원본 위치로 확인, 출력 전 검사, 에픽 종료 |
+| 11/8 \~ 11/16 | 62 | 자원 정리·초기화·반복자의 실행 순서, worker와 캐시, 순환 import |
+| 12/19 \~ 12/24 | 56 | 번들러 층 분리, 개발 서버의 파일 추적, Node 실행 결과와 대조 |
+
+## 이름 대신 심볼로, 에픽을 닫다 (11/1 \~ 11/7)
+
+#4819는 변수의 정체성과 출력 이름을 나누는 작업이다. 컴파일러는 변수마다 심볼이라는 고유 번호를 붙이고, 이름은 마지막에 한 번 정한다. 예전에는 변환으로 코드가 바뀌면 의미 분석을 다시 돌린 뒤 이전 결과와 이름·위치로 짝을 맞췄다. 이 방식에서는 재분석 뒤에 바꿔 둔 이름이 사라지는 결함이 있었다. 11월 첫 주의 작업은 크게 세 갈래로 볼 수 있다.
+
+첫째는 이미 만든 분석 결과(의미 그래프)를 버리지 않고 고쳐 쓰는 문법을 넓히는 일이다. 제목에 `retain`이 든 PR이 110개였고, 그중 64개가 11월 1일과 2일에 몰렸다. ES5로 낮춘 async generator의 `await`([#6557](https://github.com/ohah/zntc/pull/6557)), 생성자 안의 `super[key]` 읽기([#6581](https://github.com/ohah/zntc/pull/6581)), JSX spread 속성의 `void 0`([#6625](https://github.com/ohah/zntc/pull/6625)) 같은 모양이 하나씩 들어갔다. 11월 2일의 [#6637](https://github.com/ohah/zntc/pull/6637)은 변환 중에 생기거나 복사된 선언과 참조를 그래프에 계속 연결해 두고, 증명할 수 없는 변경은 실패로 처리하게 했다.
+
+둘째는 import를 이름으로 되찾던 코드다. 11월 3일 하루에 제목에 `anchor`가 든 PR이 27개 들어갔다. anchor는 그 import가 적힌 원본 위치를 가리키는 표식이다. [#6690](https://github.com/ohah/zntc/pull/6690)은 저장된 심볼이 비어 있으면 anchor에서 심볼을 찾고, anchor도 없으면 이름으로 추측하는 대신 상수 정보를 만들지 않는다. 앞서 [#6642](https://github.com/ohah/zntc/pull/6642)는 `export * as math`와 지역 변수 `math`가 한 파일에 있을 때 둘을 혼동하던 경우를 재현하고, 이름으로 되찾는 경로를 지웠다.
+
+셋째는 플러그인이 끼워 넣은 코드다. `onAstFunction` 훅으로 함수에 코드를 덧붙이면 그 코드를 AST(구문 트리)로 복사하는데, 복사기가 일부 식을 빠뜨렸다. `new Box()`를 넣으면 NAPI 프로세스가 SIGBUS로 죽는 입력도 있었다([#6891](https://github.com/ohah/zntc/pull/6891)). 11월 6일 오후 5시부터 9시 사이에 [#6906](https://github.com/ohah/zntc/pull/6906)까지 16개 PR이 조건식, 템플릿, 정규식, `switch` 등의 누락과 심볼 연결을 차례로 고쳤다.
+
+에픽은 11월 7일 16시 35분 KST에 닫혔다. 재분석 제거를 추적한 [#6193](https://github.com/ohah/zntc/issues/6193)과 제너레이터 변환의 중복 구현을 정리한 [#4746](https://github.com/ohah/zntc/issues/4746)도 1분 안에 함께 닫혔다. 종료 기록은 심볼 검사 5,850칸에서 문제와 재분석이 모두 0건이었다고 적었다. 실행 결과 대조 5,940칸 중 5,924칸은 통과했고, 16칸은 이미 알려진 실패로 남겼다. 10월 이후 아홉 번 닫혔다가 다시 열린 이슈지만, 이번에는 12월 25일 확인 시점에도 닫혀 있다.
+
+## 증명하지 못하면 내보내지 않는다 (11/1 \~ 11/7)
+
+재분석을 걷어 내는 동안, 출력 전에 그래프를 검사하고 통과하지 못한 결과는 내보내지 않는 수정도 이어졌다. [#6614](https://github.com/ohah/zntc/pull/6614)는 번들러의 사전 처리를 별도 후보에서 실행하고, 모든 단계가 끝났을 때만 원본 모듈에 반영한다. 중간에 실패해도 반쯤 바뀐 정보가 남지 않는다.
+
+```mermaid
+flowchart LR
+  A[입력 분석] --> B[변환과 그래프 수정]
+  B --> C[출력 전 검사]
+  C -->|통과| D[출력]
+  C -->|실패| E[후보 폐기 또는 오류]
+```
+
+사용자에게 보이는 거부도 늘었다. [#6848](https://github.com/ohah/zntc/pull/6848)은 직접 `eval`이 루프 변수를 붙잡는데 안전을 증명할 수 없으면 `ZNTC1509`로 빌드를 멈춘다. 오류가 있으면 기존 출력 파일도 덮어쓰지 않는다. PR이 CLI로 돌린 1,696건 가운데 1,416건은 원본과 같은 결과를 냈고 280건은 명시적으로 거부됐다. 거부는 성공으로 세지 않았다.
+
+top-level await(모듈 최상위의 `await`)는 지원과 거부로 갈렸다. [#6654](https://github.com/ohah/zntc/pull/6654)는 CJS·IIFE·UMD 라이브러리에서 비동기 초기화가 끝나기 전에 export가 읽히던 문제를 고쳤고, 비동기 CJS 라이브러리는 이제 준비 완료 Promise를 돌려준다. 반면 ES5로 낮춘 ESM을 여러 파일로 나누는 출력에는 소비자가 초기화를 기다릴 방법이 없다. [#6914](https://github.com/ohah/zntc/pull/6914)는 이때 42 대신 0을 읽던 입력을 오류로 거절한다.
+
+## 시점이 어긋나면 값도 어긋난다 (11/8 \~ 11/16)
+
+에픽이 닫힌 뒤에는 커밋이 62개로 줄었다. `using`은 블록이나 모듈이 끝날 때 자원을 자동으로 정리하는 선언이다. 의존 모듈의 최상위 `using`을 번들하면 정리가 번들 맨 끝으로 밀렸고, [#6960](https://github.com/ohah/zntc/pull/6960)이 이를 해당 모듈의 끝으로 되돌렸다. 비동기판인 `await using`은 [#6964](https://github.com/ohah/zntc/pull/6964)가 먼저 모듈을 보존하는 출력에서 순서를 지키게 하고, 모듈 경계를 잃는 출력에는 오류를 내게 했다. 다음 날 새벽 [#6967](https://github.com/ohah/zntc/pull/6967)이 단일 ESM 파일까지 지원을 넓혔지만, 외부 정적 의존성이나 CJS가 섞인 조합은 지원 범위에서 빠졌다.
+
+[#6969](https://github.com/ohah/zntc/pull/6969)는 ES5와 Hermes용 출력에서 `let`·`const`·클래스를 초기화 전에 읽으면 오류 대신 `undefined`가 나오던 문제를 고쳤다. [3-24](./development-24)에서 남은 경계로 적었던 항목이다. 비용도 있다. import한 값을 10만 번 읽는 측정에서 원본은 0.300ms, 새 출력은 약 2.976ms였고, 출력 크기는 이전의 297바이트에서 4,725바이트로 늘었다. [#6965](https://github.com/ohah/zntc/pull/6965)와 [#6968](https://github.com/ohah/zntc/pull/6968)은 배열 구조 분해의 기본값이 예외를 던져도 반복자가 한 단계 더 진행되던 순서를 바로잡았다.
+
+압축과 캐시에도 시점 문제가 있었다. 바뀌는 import 값을 `const`에 저장해 두면, minify가 그 자리를 다시 읽는 코드로 바꿔 `[1,2,3]`이 `[1,3,3]`이 됐다([#6962](https://github.com/ohah/zntc/pull/6962)). 순환하는 re-export 너머의 모듈을 고치면 캐시 키가 그대로여서, 값을 42로 바꿔도 41이 실행됐다([#6972](https://github.com/ohah/zntc/pull/6972)). 시점과는 별개로 [#6971](https://github.com/ohah/zntc/pull/6971)은 worker 번들이 부모와 다른 경로 해석·실행 설정을 쓰던 문제를 맞췄다.
+
+11월 15일의 [#6973](https://github.com/ohah/zntc/pull/6973)은 모듈을 보존하는 CJS 출력의 순환 import에서 초기화 순서를 ESM과 맞췄다. 그 대가로 모듈 48개짜리 합성 예제의 ES5 출력이 5,696바이트에서 138,365바이트로 커졌다. 같은 날 저녁 [#6974](https://github.com/ohah/zntc/pull/6974)가 파일마다 반복되던 제너레이터 런타임을 하나로 모아 37,339바이트로 줄였다. 이 구간의 마지막인 [#6978](https://github.com/ohah/zntc/pull/6978)은 기본 매개변수를 ES5로 낮출 때 `Function.length`가 커지던 문제를 고쳤다. 이 PR은 관련 테스트를 넓혀 돌렸을 때 기존 실패가 남았다고 밝히고, 전체 통합 테스트가 통과한다고는 주장하지 않았다.
+
+## 번들러를 층으로 나누다 (12/19 \~ 12/21)
+
+11월 16일 15시 46분 다음 커밋은 12월 19일 20시 22분에 들어왔다. 재개한 날 Zig를 0.17.1로 올리고([`3731b52b`](https://github.com/ohah/zntc/commit/3731b52bbec7fd95ef7d83e75d22ac27ff99a99f)), 빌드 결과를 내보내는 코드를 CLI·앱·N-API·WASM이 함께 쓰게 했다([`180510a2`](https://github.com/ohah/zntc/commit/180510a219e1d0c726c90488c6c19474763746ba)). 진입점들이 같은 코드를 쓰게 하는 작업은 이후 커밋에서도 이어졌다.
+
+이어 [`12c5a3e4`](https://github.com/ohah/zntc/commit/12c5a3e4bfe9a1988597a3c42605c990fda0918b)가 빌드 단계와 호스트 쪽 코드를 떼어 냈고, [`5d0c9ef8`](https://github.com/ohah/zntc/commit/5d0c9ef86fea19f4e9eb29349f7bff464fb9bbd9)이 번들러를 네 층으로 나눴다. 컴파일 규칙을 담는 domain, 빌드 순서를 정하는 application, 바깥과 만나는 인터페이스인 ports, 파일시스템과 캐시 같은 실제 구현인 adapters다. `5d0c9ef8` 하나에서 466개 파일이 바뀌었다. 경계를 넘는 의존을 찾는 검사도 push 전 훅과 CI 설정에 넣었는데, CI가 꺼져 있어 지금 도는 것은 로컬 훅뿐이다.
+
+그다음에는 층 위에서 중복을 걷어 냈다. [`619a12ee`](https://github.com/ohah/zntc/commit/619a12ee290cf9e3392846bad1cc23729f827c4a)는 CLI의 watch, N-API, 개발 서버가 하나의 증분 빌드 세션을 쓰게 했고, [`bf0c90af`](https://github.com/ohah/zntc/commit/bf0c90afbaec860ca5e34ca66528923f14e62296)는 JS CLI도 같은 감시 세션에 연결했다. [`9adebeee`](https://github.com/ohah/zntc/commit/9adebeeef8e9b1df200d313e0f5231df73d82e63)는 진단과 출력 정책을 빌드마다 따로 넘긴다. [`21749880`](https://github.com/ohah/zntc/commit/21749880ed85f8bc8734ac6ba1ab3d2670377fea)은 환경 변수 규칙을 Zig 한 곳에 두고 앱 빌드와 워크스페이스가 함께 쓰게 했다.
+
+## 저장하면 화면이 바뀌어야 한다 (12/20 \~ 12/22)
+
+같은 시기 개발 서버는 저장해도 화면이 그대로인 경우를 줄여 나갔다. 핵심은 결과를 만들 때 실제로 읽은 파일을 기억해 두었다가, 그 파일이 바뀌면 다시 만드는 것이다.
+
+- **설정** — tsconfig처럼 파일에 적힌 옵션이 바뀌면 다시 읽고 빌드한다([`6a6bdb38`](https://github.com/ohah/zntc/commit/6a6bdb38e38679aa74306ee42dc9aeaf99163553)).
+- **스타일** — 저장한 CSS 하나만 처리하던 것을, 그 파일을 가져다 쓰는 스타일시트까지 다시 만들게 했다([`94b19d3a`](https://github.com/ohah/zntc/commit/94b19d3a17dc725d14c3a85a13e754ee1f1d03fc)).
+- **페이지** — HTML이나 public 파일을 고치면 새로고침만 하고 시작할 때의 복사본을 다시 보여 줬다. 이제 페이지를 다시 준비한다([`4e601581`](https://github.com/ohah/zntc/commit/4e601581df136e7458234d4d3bec33483447ffc9)).
+- **앱 바깥** — 워크스페이스 패키지나 앱 밖의 public 폴더도 감시하고, 지운 public 파일은 출력에서도 지운다([`ed93bf92`](https://github.com/ohah/zntc/commit/ed93bf92b187311b8d1a61977ed884b05a452274)).
+- **아직 없는 파일** — 실패한 import가 찾던 경로를 기억했다가, 그 파일이 생기면 다시 빌드한다([`1a49f8c9`](https://github.com/ohah/zntc/commit/1a49f8c9f77a13307c8e8b43efab06f466bcbae2)).
+
+개발 서버와 `zntc build`의 차이도 줄었다. 스크립트가 불러온 패키지의 CSS는 개발 서버 페이지에 아예 붙지 않았는데, 이제 빌드와 내용·순서가 같은 `__zntc_bundle.css` 하나로 제공한다([`daefbca9`](https://github.com/ohah/zntc/commit/daefbca9d740c4b2e90cad4f923dcbae7d74ebf5)). PostCSS나 Sass를 쓰는 앱은 임시 폴더의 복사본에서 처리한다. 그래서 앱 밖을 가리키는 상대 경로가 깨져 개발 서버와 빌드가 모두 실패했고, [`ba2defa8`](https://github.com/ohah/zntc/commit/ba2defa8e1d3c7fdda360cdb771d039f04b8c019)은 복사본을 원본과 같은 상위 폴더 구조 아래에 두어 이를 풀었다.
+
+## 원본을 정답으로 다시 대조하다 (12/23 \~ 12/24)
+
+12월 23일의 [`15befa18`](https://github.com/ohah/zntc/commit/15befa181f4f16ba36e91f1070d21eebe98c9864)은 통합 테스트가 87개 파일에서 1,330건 실패하고 있었다고 적었다. 출력 전 검사 때문에 변수 연결을 놓친 변환은 빌드를 멈췄고, 나머지는 원본과 다르게 실행되는 코드를 냈다. 커밋은 검사를 느슨하게 하는 대신 연결을 놓친 변환을 고쳤다.
+
+함께 들어간 [`e832098f`](https://github.com/ohah/zntc/commit/e832098fc9eed4c1aad9b5733deb205cc7f87821)는 고친 사례를 표로 모았다. 같은 프로그램을 원본 그대로 한 번 실행하고, 타깃·번들·minify 조합마다 다시 실행해 결과를 비교한다. 다음 날 새벽 [`47802e4e`](https://github.com/ohah/zntc/commit/47802e4eb5f5151856b9f27abf3ca4540642009a)도 Node나 tsc 출력과 비교하며 차이를 더 메웠다. async 함수의 매개변수에서 난 오류는 이제 Promise를 거부하고, `**`는 BigInt에서도 동작한다. [`69b90e33`](https://github.com/ohah/zntc/commit/69b90e336325ccabf7c113929fc8e56ebec9fa1b)은 설치된 패키지 파일 19,328개를 ES5로 번들해 수백 개에서 멈추던 원인을 고쳤다. 이때 `a?.b?.().c?.()`가 `b`가 없으면 예외를 던지던 결함도 잡았다.
+
+24일에는 React Native 0.89에도 맞췄다. [`13198dc6`](https://github.com/ohah/zntc/commit/13198dc6611ee2ebdc25515507167fcd437c99c8)은 0.89가 쓰는 Flow 문법을 읽도록 파서를 넓혔다. 이 커밋은 표준 테스트인 Test262를 전부 통과하면서도, acorn·tsc·hermes-parser와 비교하면 올바른 코드를 거부하고 있었다고 적었다. [`93b81fe7`](https://github.com/ohah/zntc/commit/93b81fe733c59b6f87bf25e8b190e8ee2dedf77a)은 React Native 앱에서 첫 수정의 재빌드가 실패하던 문제를 고쳤다. [`d271dca5`](https://github.com/ohah/zntc/commit/d271dca57e9fdbf2129a12bebb1dbc751d10af20)는 저장할 때 바뀐 파일이 닿는 범위만 다시 만든다. 모듈 675개 앱에서 170\~235ms 걸리던 저장이 약 30ms가 됐고, 첫 번들조차 끝나지 않던 10,317개 모듈 앱도 저장에 약 200ms가 걸린다.
+
+마지막 두 커밋은 사용자가 보는 메시지와 명령을 다듬었다. React Native 개발 서버에서 `BundleFailed`로만 보이던 실패는 `파일:줄:칸: 이유` 형태로 나온다([`a321946e`](https://github.com/ohah/zntc/commit/a321946e133ba1c8480a150f78104d87f6cd70b3)). 문서가 안내하던 `zntc bundle <entry>`는 실제로는 `bundle`을 파일 이름으로 읽었는데, 이제 명령으로 받아들인다([`d9eb203d`](https://github.com/ohah/zntc/commit/d9eb203ddba514a5e0d8d870df78b03633a9082d)).
+
+## 12월 24일 시점
+
+된 것은 다음과 같다.
+
+- #4819와 하위 작업이 닫혔고, 종료 기록 기준으로 변환 뒤 재분석으로 되돌아가는 제품 경로는 없다.
+- 실행 결과 대조에서 알려진 실패 16칸은 [#6963](https://github.com/ohah/zntc/pull/6963) 때 6칸으로 줄었다. [#6969](https://github.com/ohah/zntc/pull/6969)는 그 6칸을 포함한 입력이 모두 통과했다고 적었다.
+- 번들러의 층이 나뉘었고, CLI·N-API·개발 서버가 같은 증분 빌드 세션을 쓴다.
+
+아직 안 된 것도 있다.
+
+- **CI** — `CI` 워크플로는 수동으로 꺼진 상태이고 10월 24일 이후 실행 기록이 없다. 이 편의 641커밋은 원격 CI로 확인되지 않았고, 11월 PR 본문에 적힌 결과는 로컬 실행이다. CI를 다시 켜는 일은 [#5486](https://github.com/ohah/zntc/issues/5486)에 열려 있다.
+- **통합 테스트** — 1,330건 가운데 몇 건이 남았는지는 커밋 본문에 없다.
+- **ES5 top-level await** — ESM을 여러 파일로 나누는 출력은 지원이 아니라 거부다. React Native용 PR [#4631](https://github.com/ohah/zntc/pull/4631)도 열려 있다.
+- **패키지** — 배포된 타입 선언의 상대 import에 확장자가 빠져 `node16`·`nodenext` 설정에서 타입이 깨지는 [#6977](https://github.com/ohah/zntc/issues/6977)이 열려 있다.
+- **배포** — 12월 25일 확인한 최신 GitHub 릴리즈와 npm `@zntc/core`의 `latest`는 9월 21일의 [v0.1.10](https://github.com/ohah/zntc/releases/tag/v0.1.10) 그대로다. 대기 중인 changeset은 이 편 시작의 154개에서 155개가 됐다.

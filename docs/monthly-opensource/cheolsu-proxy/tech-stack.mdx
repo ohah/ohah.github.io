@@ -53,6 +53,10 @@ HTTP 응답은 대부분 압축되어 있다. `async-compression`으로 4가지 
 
 ## 스크립팅 엔진: Deno Core + V8 + oxc
 
+:::info
+이 절은 3월에 고른 구성의 기록이다. 공개 `main`은 2026년 10월 13일에 엔진을 QuickJS로 바꿨다. 바꾼 이유와 달라진 점은 [3-13](./development-13)에 적었다.
+:::
+
 가장 독특한 기술 선택이다. TypeScript를 실행하기 위해 **Deno Core**를 직접 임베드했다.
 
 | 라이브러리 | 역할 | 버전 |

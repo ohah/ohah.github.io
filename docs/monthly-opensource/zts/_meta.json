@@ -165,5 +165,23 @@
     "name": "development-25",
     "label": "3-25. 적색 CI를 풀고, CI를 껐다 — 회귀 10건 추적과 함수 이름·TLA 결함",
     "tag": "26.10.12"
+  },
+  {
+    "type": "file",
+    "name": "development-26",
+    "label": "3-26. 조용히 틀리던 번들을 고치고, CI를 다시 켰다",
+    "tag": "26.10.20"
+  },
+  {
+    "type": "file",
+    "name": "development-27",
+    "label": "3-27. 한 번 만든 분석을 끝까지 쓴다 — 재분석 줄이기와 React Native 분할 번들",
+    "tag": "26.10.31"
+  },
+  {
+    "type": "file",
+    "name": "development-28",
+    "label": "3-28. 심볼 에픽을 닫고, 다시 Node와 맞춰 보다",
+    "tag": "26.12.24"
   }
 ]
