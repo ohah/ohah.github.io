@@ -37,7 +37,17 @@ date: 2026-06-03
 
 `docs/architecture.md`의 그림이 이 프로젝트의 성격을 가장 잘 보여준다. `TerminalCore`는 PTY도, 렌더러도, 플랫폼도 직접 알지 않는다.
 
-![키 입력이 맨 아래 키보드에서 시작해 화면까지 올라가는 Maru의 계층 구조](/scenes/maru-layers.webp)
+![키 입력이 화면이 되기까지 지나는 Maru의 네 계층. 왕관을 쓴 금색 코어는 PTY를 모른다](/scenes/maru-layers.webp)
+
+:::details 전체 경로
+```text
+사용자 입력 → App Host(창/포커스/IME/메뉴)
+           → KeyBindingResolver (AppAction / TerminalInput 분류)
+           → SurfaceRuntime (live 연결, 저장 안 함)
+           → PtySession Facade  ⇄  Surface(TerminalCore + metadata)
+           → RenderSnapshot → Renderer(Metal) → 화면
+```
+:::
 
 여기서 두 가지가 계약으로 못박혀 있다.
 

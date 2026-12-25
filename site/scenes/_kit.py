@@ -73,6 +73,11 @@ def cone(x, y, z, r, h, m):
     return _finish(bpy.context.object, m)
 
 
+def ball(x, y, z, r, m):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=(x, y, z), segments=24, ring_count=12)
+    return _finish(bpy.context.object, m)
+
+
 def rod(a, b, r, m):
     a, b = Vector(a), Vector(b)
     o = cyl(*((a + b) / 2), r, (b - a).length, m, 0, 16)
