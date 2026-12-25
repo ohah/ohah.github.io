@@ -1585,3 +1585,38 @@ main > .listing {
     display: none;
   }
 }
+
+/* 글 머리의 날짜와 원문 복사 */
+article > header .info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 10px 0 0;
+  color: var(--soft);
+  font-size: 15px;
+}
+article > header .info time {
+  margin: 0;
+}
+.copy {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font-size: 14px;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+.copy:hover {
+  color: var(--ink);
+  text-decoration-color: var(--gold);
+}
+.toc .sub a {
+  padding-left: 26px;
+}
+.toc-m .sub a {
+  padding-left: 14px;
+}

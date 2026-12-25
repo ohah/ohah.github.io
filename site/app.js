@@ -79,6 +79,24 @@ side?.addEventListener('toggle', (e) => {
 $('.toc-m')?.addEventListener('click', (e) => {
   if (e.target.closest('a')) e.currentTarget.open = false;
 });
+// 원문(.md) 복사
+const copy = $('.copy');
+if (copy)
+  copy.onclick = async () => {
+    try {
+      const text = fetch(copy.dataset.md).then((r) => (r.ok ? r.blob() : Promise.reject(r.status)));
+      // 사파리는 누른 직후의 약속만 받아 주므로 받아 오기를 통째로 넘긴다
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/plain': text.then((b) => new Blob([b], { type: 'text/plain' })),
+        }),
+      ]);
+      copy.textContent = '복사했습니다';
+    } catch {
+      copy.textContent = '복사하지 못했습니다';
+    }
+    setTimeout(() => (copy.textContent = '원문 복사'), 2000);
+  };
 // 3D는 누를 때만 받는다
 for (const b of document.querySelectorAll('.spin'))
   b.onclick = async () => {

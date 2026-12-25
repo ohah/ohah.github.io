@@ -18,21 +18,8 @@ const slug = (s: string) =>
     .replace(/[^\p{L}\p{N}\s_-]/gu, '')
     .replace(/\s/g, '-');
 const REPO: Record<string, string> = { 'chrome-remote-devtools': 'crd', zntc: 'zts' };
-const NAME: Record<string, string> = {
-  hwpjs: 'Hwpjs',
-  chromium: 'Chromium',
-  craby: 'Craby',
-  crd: 'Chrome Remote Debugger',
-  'electron-mcp-server': 'Electron MCP',
-  'react-native-mcp': 'React Native MCP',
-  'react-wasm-table': 'React WASM Table',
-  'cheolsu-proxy': 'Cheolsu Proxy',
-  zts: 'ZNTC',
-  suji: 'Suji',
-  maru: 'Maru',
-  pdf: '@ohah/pdf',
-  spinon: 'Spinon',
-};
+// 프로젝트 이름은 docs/monthly-opensource/_meta.json에서 채운다
+const NAME: Record<string, string> = {};
 
 // ── 마크다운 ─────────────────────────────────────────
 const hl = await createHighlighter({
@@ -301,7 +288,7 @@ const metas = new Map<string, any[]>();
 for await (const f of new Bun.Glob('**/_meta.json').scan(SRC))
   metas.set(path.dirname(f), await Bun.file(path.join(SRC, f)).json());
 for (const m of metas.get('monthly-opensource') ?? [])
-  if (NAME[m.name]) NAME[m.name] = m.label.replace(/\s*\(.*\)$/, '');
+  if (m.type === 'dir') NAME[m.name] = m.label.replace(/\s*\(.*\)$/, '');
 for await (const f of new Bun.Glob('**/*.{md,mdx}').scan(SRC)) {
   if (/^(public|guide)\//.test(f) || f === 'index.mdx') continue;
   const raw = await Bun.file(path.join(SRC, f)).text();
@@ -506,6 +493,8 @@ function city(from: number, rows: string[], cx: number, left: number, maxH: numb
 }
 const recentRows = rowsAll.filter((k) => grid[k].slice(-10).some(Boolean));
 
+const mdUrl = (p: Page) => (p.url.endsWith('/') ? p.url + 'index' : p.url) + '.md';
+
 // ── 템플릿 ───────────────────────────────────────────
 const NAV = [
   ['/monthly-opensource/', '월간 오픈소스'],
@@ -517,7 +506,9 @@ const layout = (o: { url: string; title: string; desc?: string; body: string; cl
   esc(o.title) +
   '</title><meta name="description" content="' +
   esc(o.desc ?? '') +
-  '"><meta property="og:title" content="' +
+  '"><meta property="og:type" content="website"><meta property="og:image" content="' +
+  SITE +
+  '/og.png"><meta name="twitter:card" content="summary_large_image"><meta property="og:title" content="' +
   esc(o.title) +
   '"><meta property="og:description" content="' +
   esc(o.desc ?? '') +
@@ -784,13 +775,19 @@ for (const k of projects)
   );
 
 for (const p of pages) {
-  const toc = [...p.html.matchAll(/<h2 id="([^"]+)">([\s\S]*?)<\/h2>/g)]
+  // 큰 제목이 둘 이하인 글(월간 타임라인 등)은 작은 제목까지 목차에 넣는다
+  const heads = [...p.html.matchAll(/<h([23]) id="([^"]+)">([\s\S]*?)<\/h\1>/g)];
+  const deep = heads.filter((m) => m[1] === '2').length <= 2;
+  const toc = heads
+    .filter((m) => m[1] === '2' || deep)
     .map(
       (m) =>
-        '<li><a href="#' +
-        m[1] +
+        '<li' +
+        (m[1] === '3' ? ' class="sub"' : '') +
+        '><a href="#' +
+        m[2] +
         '">' +
-        m[2].replace(/<small>.*?<\/small>/g, '').replace(/<[^>]+>/g, '') +
+        m[3].replace(/<small>.*?<\/small>/g, '').replace(/<[^>]+>/g, '') +
         '</a></li>'
     )
     .join('');
@@ -946,8 +943,12 @@ for (const p of pages) {
         '<h1>' +
         esc(title) +
         '</h1>' +
+        '<p class="info" data-pagefind-ignore>' +
         (p.project && p.date ? '<time>' + fmt(p.date) + '</time>' : '') +
-        '</header>' +
+        (wide
+          ? ''
+          : '<button type="button" class="copy" data-md="' + mdUrl(p) + '">원문 복사</button>') +
+        '</p></header>' +
         pre +
         '<div class="prose">' +
         body +
@@ -1005,18 +1006,23 @@ const plain = (p: Page) =>
   '# ' +
   p.title +
   '\n\n' +
-  p.raw
-    .replace(/^---\n[\s\S]*?\n---\n/, '')
-    .replace(/^# .*$/m, '')
-    .replace(/^import .* from ['"].*$/gm, '')
-    .trim() +
+  (p.url === '/today-commit/'
+    ? [...days]
+        .reverse()
+        .map((d) => '- [' + d.date + '](' + d.date + '.md) ' + d.what)
+        .join('\n')
+    : p.raw
+        .replace(/^---\n[\s\S]*?\n---\n/, '')
+        .replace(/^# .*$/m, '')
+        .replace(/^import .* from ['"].*$/gm, '')
+        .trim()) +
   '\n';
-const mdUrl = (p: Page) => (p.url.endsWith('/') ? p.url + 'index' : p.url) + '.md';
+const day0 = (p: Page) => /\d{4}-\d\d-\d\d$/.test(p.url);
 const ordered = [...pages].sort(
   (a, b) =>
     a.section.localeCompare(b.section) ||
     (a.project ?? '').localeCompare(b.project ?? '') ||
-    a.order - b.order
+    (day0(b) && day0(a) ? b.url.localeCompare(a.url) : a.order - b.order)
 );
 for (const p of pages) await Bun.write(path.join(OUT, mdUrl(p)), plain(p));
 await Bun.write(
@@ -1077,6 +1083,7 @@ await cp(HERE + '/app.js', OUT + '/assets/app.js');
 for (const f of new Bun.Glob('*.{webp,glb}').scanSync(HERE + '/scenes'))
   await Bun.write(OUT + '/scenes/' + f, Bun.file(HERE + '/scenes/' + f));
 await cp(HERE + '/ohah.webp', OUT + '/ohah.webp');
+await cp(HERE + '/og.png', OUT + '/og.png');
 console.log(
   '페이지 ' +
     pages.length +
