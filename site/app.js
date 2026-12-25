@@ -177,8 +177,16 @@ if ($('.mermaid')) {
         .replace(/\bdirection (LR|RL)\b/g, 'direction TB')
         .replace(/^(\s*(?:graph|flowchart)) (LR|RL)\b/m, '$1 TB');
   await mermaid.run();
-  for (const s of document.querySelectorAll('.diagram-scroll'))
+  for (const s of document.querySelectorAll('.diagram-scroll')) {
+    const svg = $('svg', s);
+    const room = s.clientWidth - 24;
+    // 조금 넘치면 폭에 맞춰 줄이고, 글자가 작아질 만큼 넓으면 옆으로 밀어서 본다
+    if (svg && svg.viewBox.baseVal.width > room && room / svg.viewBox.baseVal.width > 0.68) {
+      s.style.paddingInline = '12px';
+      Object.assign(svg.style, { width: '100%', maxWidth: '100%', height: 'auto' });
+    }
     s.scrollLeft = (s.scrollWidth - s.clientWidth) / 2;
+  }
   for (const z of document.querySelectorAll('.zoom'))
     z.onclick = () => {
       dlg.className = 'full';
