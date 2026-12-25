@@ -8,7 +8,7 @@ const name = process.argv[2],
 if (!name || !(await Bun.file(path.join(dir, name + '.py')).exists())) {
   console.error(
     '쓰는 법: bun run scene <이름>\n있는 장면: ' +
-      [...new Bun.Glob('*.py').scanSync(dir)].map((f) => f.slice(0, -3)).join(', ')
+      [...new Bun.Glob('[!_]*.py').scanSync(dir)].map((f) => f.slice(0, -3)).join(', ')
   );
   process.exit(1);
 }
@@ -29,6 +29,7 @@ try {
       '--with',
       'bpy',
       'python',
+      '-B',
       path.join(dir, name + '.py'),
       tmp,
       samples,

@@ -177,6 +177,8 @@ const Context = packed struct(u8) {
 5. **Code Splitting**: 공유 모듈을 별도 청크로 분리 (동적 import 지원)
 6. **CJS/ESM 상호운용**: CommonJS(`require`)와 ES Module(`import`)을 함께 처리
 
+![ZNTC의 번들링 과정. 파일들이 이어지고 합쳐져 번들 하나가 되고, 쓰지 않는 빨간 파일은 빠진다](/scenes/zntc-bundle.webp)
+
 esbuild + oxc의 하이브리드:
 
 ```
