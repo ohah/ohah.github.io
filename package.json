@@ -3,19 +3,27 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "rspress build",
-    "dev": "rspress dev",
-    "preview": "rspress preview",
+    "dev": "bun site/dev.ts",
+    "build": "bun site/build.ts && pagefind --site dist && bun site/check.ts",
+    "preview": "bun site/serve.ts",
+    "scene": "bun site/scene.ts",
     "lint": "oxlint .",
     "format": "oxfmt ."
   },
   "dependencies": {
-    "@rspress/core": "^2.2.0"
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource/gasoek-one": "^5.3.1",
+    "@google/model-viewer": "^4.4.0",
+    "markdown-it": "^15.2.1",
+    "mermaid": "^13.0.0",
+    "pagefind": "^1.6.0",
+    "pretendard": "^1.3.9",
+    "shiki": "^4.8.2",
+    "three": "^0.188.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.12",
+    "@types/bun": "^1.5.0",
     "oxfmt": "^0.83.0",
-    "oxlint": "^1.98.0",
-    "rspress-plugin-mermaid": "^2.0.0"
+    "oxlint": "^1.98.0"
   }
 }

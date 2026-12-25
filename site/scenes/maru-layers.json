@@ -1,0 +1,48 @@
+{
+  "w": 1160,
+  "h": 1500,
+  "labels": [
+    {
+      "key": "screen",
+      "name": "화면",
+      "text": "사용자가 보는 터미널",
+      "x": 0.8547,
+      "y": 0.1693
+    },
+    {
+      "key": "render",
+      "name": "Renderer (Metal)",
+      "text": "스냅샷만 받아 그린다",
+      "x": 0.8547,
+      "y": 0.2733
+    },
+    {
+      "key": "snap",
+      "name": "RenderSnapshot",
+      "text": "코어가 넘기는 한 프레임",
+      "x": 0.8263,
+      "y": 0.3596
+    },
+    {
+      "key": "core",
+      "name": "Surface · TerminalCore (Zig)",
+      "text": "PTY도 렌더러도 플랫폼도 모른다",
+      "x": 0.7909,
+      "y": 0.5944
+    },
+    {
+      "key": "runtime",
+      "name": "SurfaceRuntime · PtySession",
+      "text": "살아 있는 연결을 쥐고, 저장하지 않는다",
+      "x": 0.8547,
+      "y": 0.6983
+    },
+    {
+      "key": "host",
+      "name": "App Host (Swift/AppKit)",
+      "text": "창·포커스·IME·메뉴, 키 입력 분류(KeyBindingResolver)",
+      "x": 0.8547,
+      "y": 0.8113
+    }
+  ]
+}
