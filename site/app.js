@@ -79,6 +79,24 @@ side?.addEventListener('toggle', (e) => {
 $('.toc-m')?.addEventListener('click', (e) => {
   if (e.target.closest('a')) e.currentTarget.open = false;
 });
+// 코드 복사
+for (const box of document.querySelectorAll('.prose .code')) {
+  const b = Object.assign(document.createElement('button'), {
+    type: 'button',
+    className: 'copy-code',
+    textContent: '복사',
+  });
+  b.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('pre', box).innerText);
+      b.textContent = '복사했습니다';
+    } catch {
+      b.textContent = '실패';
+    }
+    setTimeout(() => (b.textContent = '복사'), 1500);
+  };
+  box.append(b);
+}
 // 원문(.md) 복사
 const copy = $('.copy');
 if (copy)

@@ -1620,3 +1620,54 @@ article > header .info time {
 .toc-m .sub a {
   padding-left: 14px;
 }
+
+/* 글 속 그림과 영상 */
+.prose img,
+.prose video {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+.stage img {
+  border-radius: 0;
+}
+
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 2.4em 0;
+}
+/* 코드 복사: 마우스를 올리거나 키보드로 닿으면 보이고, 터치 화면에서는 늘 보인다 */
+.code {
+  position: relative;
+}
+.copy-code {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--sheet);
+  color: var(--soft);
+  font: 500 13px/1.5 var(--body);
+  cursor: pointer;
+}
+.copy-code:hover {
+  color: var(--ink);
+  border-color: var(--teal);
+}
+@media (hover: hover) {
+  .copy-code {
+    opacity: 0;
+  }
+  .code:hover .copy-code,
+  .copy-code:focus-visible {
+    opacity: 1;
+  }
+}
+@media (hover: none) {
+  .prose .code pre {
+    padding-right: 72px;
+  }
+}

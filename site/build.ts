@@ -1,4 +1,5 @@
 import MarkdownIt from 'markdown-it';
+import cjkFriendly from 'markdown-it-cjk-friendly';
 import { createHighlighter } from 'shiki';
 import { cp, mkdir, rm } from 'node:fs/promises';
 import * as path from 'node:path';
@@ -47,7 +48,9 @@ const hl = await createHighlighter({
 });
 const langs = new Set(hl.getLoadedLanguages());
 const mk = (html: boolean) => {
-  const md = new MarkdownIt({ html, linkify: false, typographer: false });
+  const md = new MarkdownIt({ html, linkify: true, typographer: false });
+  md.use(cjkFriendly); // **용량(capacity)**만 처럼 기호 뒤에 조사가 붙어도 굵게
+  md.linkify.set({ fuzzyLink: false, fuzzyEmail: false, fuzzyIP: false }); // https://로 적은 주소만
   md.renderer.rules.fence = (t, i) => {
     const [lang = '', ...rest] = t[i].info.trim().split(/\s+/);
     const code = t[i].content.replace(/\n$/, '');
@@ -81,7 +84,14 @@ const mk = (html: boolean) => {
     const seen = new Map<string, number>();
     T.forEach((t, i) => {
       if (t.type === 'heading_open') {
-        const text = T[i + 1].content.replace(/<[^>]+>/g, '').replace(/\\/g, '');
+        // 배지(날짜·버전)는 제목 주소에 넣지 않는다
+        const text = T[i + 1].content
+          .replace(/\s*<span class="badge[^>]*>.*?<\/span>/g, '')
+          .replace(/<[^>]+>/g, '')
+          .replace(/\\/g, '')
+          .split('`')
+          .map((s, k) => (k % 2 ? s : s.replace(/(^|\W)__(.+?)__(?!\w)/g, '$1$2')))
+          .join('`');
         let id = slug(text);
         const n = seen.get(id) ?? 0;
         seen.set(id, n + 1);
@@ -136,7 +146,11 @@ const tree = (items: any[]): string =>
   '</ul>';
 const evalProp = (src: string) => new Function('return (' + src + ')')(); // 직접 쓴 글의 JSX props만 대상
 
-async function render(raw: string, isMdx: boolean): Promise<string> {
+// 글이 import한 그림·영상은 원래 폴더 모양 그대로 내보낸다: 원본 경로 → 주소
+const assets = new Map<string, string>();
+const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+
+async function render(raw: string, isMdx: boolean, dir: string): Promise<string> {
   const slots: string[] = [];
   const hold = (h: string) => {
     slots.push(h);
@@ -144,11 +158,32 @@ async function render(raw: string, isMdx: boolean): Promise<string> {
   };
   const parts = raw.split(/(^(```+)[^\n]*\n[\s\S]*?^\2[ \t]*$)/m); // [text, fence, ticks, text…]
   let text = '';
+  const media: Record<string, string> = {};
   for (let i = 0; i < parts.length; i += 3) {
     let s = parts[i];
     if (isMdx) {
       s = s
-        .replace(/^import .*$/gm, '')
+        .replace(
+          /^import (\w+) from ['"](\.[^'"]+\.(?:png|jpe?g|gif|webp|svg|mp4|webm))['"];?$/gm,
+          (_, n, p) => {
+            const f = path.join(dir, p);
+            assets.set(f, '/' + path.relative(SRC, f));
+            media[n] = assets.get(f)!;
+            return '';
+          }
+        )
+        .replace(/(\s\w+)=\{(\w+)\}/g, (all, a, n) => (media[n] ? a + '="' + media[n] + '"' : all))
+        .replace(
+          /\sstyle=\{(\{[^}]*\})\}/g,
+          (_, o) =>
+            ' style="' +
+            Object.entries(evalProp(o))
+              .map(([k, v]) => kebab(k) + ':' + v)
+              .join(';') +
+            '"'
+        )
+        .replace(/<video (?![^>]*preload)/g, '<video preload="metadata" ')
+        .replace(/^import (?:[^'"\n]+ from )?['"][^'"\n]+['"];?$/gm, '')
         .replace(/<CommentFooter\s*\/>/g, '')
         .replace(/<Badge type="(\w+)">([\s\S]*?)<\/Badge>/g, '<span class="badge $1">$2</span>')
         .replace(
@@ -211,6 +246,26 @@ async function render(raw: string, isMdx: boolean): Promise<string> {
       ? '<details class="box"><summary>' + esc(t) + '</summary>' + inner + '</details>'
       : '<aside class="box ' + k + '"><strong>' + esc(t) + '</strong>' + inner + '</aside>';
   });
+  // GitHub식 알림: > [!NOTE]
+  const ALERT: Record<string, [string, string]> = {
+    NOTE: ['info', '참고'],
+    TIP: ['tip', '팁'],
+    IMPORTANT: ['info', '중요'],
+    WARNING: ['warning', '주의'],
+    CAUTION: ['danger', '주의'],
+  };
+  html = html.replace(
+    /<blockquote>\s*<p>\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(<\/p>)?([\s\S]*?)<\/blockquote>/g,
+    (_, k, closed, rest) =>
+      '<aside class="box ' +
+      ALERT[k][0] +
+      '"><strong>' +
+      ALERT[k][1] +
+      '</strong>' +
+      (closed ? '' : '<p>') +
+      rest +
+      '</aside>'
+  );
   html = html.replace(/<p>@@S(\d+)@@<\/p>/g, (_, i) => slots[+i]);
   // 제목 끝의 (10/10 ~ 10/12)·배지는 작은 날짜로 내린다
   html = html.replace(
@@ -306,10 +361,12 @@ for await (const f of new Bun.Glob('**/*.{md,mdx}').scan(SRC)) {
     base = parts.at(-1)!;
   const dirMeta = metas.get(path.dirname(f)) ?? [];
   const order = dirMeta.findIndex((m) => m.name === base);
-  const html = await render(body, f.endsWith('.mdx')).catch((e: Error) => {
-    console.error('docs/' + f + '\n' + e.message);
-    process.exit(1);
-  });
+  const html = await render(body, f.endsWith('.mdx'), path.dirname(path.join(SRC, f))).catch(
+    (e: Error) => {
+      console.error('docs/' + f + '\n' + e.message);
+      process.exit(1);
+    }
+  );
   const paras = [...html.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) =>
     m[1].replace(/<[^>]+>/g, '').trim()
   );
@@ -1083,6 +1140,7 @@ await cp(HERE + '/style.css', OUT + '/assets/style.css');
 await cp(HERE + '/app.js', OUT + '/assets/app.js');
 for (const f of new Bun.Glob('*.{webp,glb}').scanSync(HERE + '/scenes'))
   await Bun.write(OUT + '/scenes/' + f, Bun.file(HERE + '/scenes/' + f));
+for (const [from, to] of assets) await Bun.write(OUT + to, Bun.file(from));
 await cp(HERE + '/ohah.webp', OUT + '/ohah.webp');
 await cp(HERE + '/og.png', OUT + '/og.png');
 console.log(

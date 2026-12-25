@@ -29,7 +29,7 @@ for (const [url, t] of pages) {
   }
   const text = t.replace(/<(pre|code)[\s\S]*?<\/\1>/g, '');
   for (const m of text.matchAll(
-    /@@[SB]\d+@@|(?:<|&lt;)(?:Badge|Comment|CommentFooter|FolderTree|CliLayout)\b|:::\s?(?:info|tip|warning|danger|details)/g
+    /@@[SB]\d+@@|\s(?:src|href|style|className)=\{|\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]|(?:<|&lt;)(?:Badge|Comment|CommentFooter|FolderTree|CliLayout)\b|:::\s?(?:info|tip|warning|danger|details)/g
   ))
     bad.push(url + '  변환되지 않음: ' + m[0]);
 }
