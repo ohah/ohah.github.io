@@ -1671,3 +1671,44 @@ article > header .info time {
     padding-right: 72px;
   }
 }
+
+/* 배경 캐릭터: 넓은 화면에서는 오른쪽 아래 글 뒤에 은은하게, 좁은 화면에서는 글자와 겹치지 않게 맨 아래에 */
+.foot::after {
+  content: '';
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  width: 224px;
+  height: 300px;
+  background: url('/angry-ohah.webp') right bottom / contain no-repeat;
+  opacity: 0.2;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+body:hover .foot::after {
+  opacity: 0.3;
+}
+/* 홈·달력처럼 내용이 넓은 쪽은 여백이 생길 만큼 넓은 화면에서만 크게 */
+@media (max-width: 1719px) {
+  body:not(:has(.toc)) .foot::after {
+    width: 142px;
+    height: 190px;
+  }
+}
+@media (max-width: 1279px) {
+  .foot {
+    position: relative;
+    min-height: 200px;
+  }
+  .foot::after,
+  body:hover .foot::after,
+  body:not(:has(.toc)) .foot::after {
+    position: absolute;
+    right: 16px;
+    z-index: 0;
+    width: 134px;
+    height: 180px;
+    opacity: 0.9;
+  }
+}

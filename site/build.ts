@@ -1143,6 +1143,7 @@ for (const f of new Bun.Glob('*.{webp,glb}').scanSync(HERE + '/scenes'))
 for (const [from, to] of assets) await Bun.write(OUT + to, Bun.file(from));
 await cp(HERE + '/ohah.webp', OUT + '/ohah.webp');
 await cp(HERE + '/og.png', OUT + '/og.png');
+await cp(HERE + '/angry-ohah.webp', OUT + '/angry-ohah.webp');
 console.log(
   '페이지 ' +
     pages.length +
