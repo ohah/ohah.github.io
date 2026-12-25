@@ -563,10 +563,11 @@ const spark = (k: string) => {
 if (!DEV) await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT + '/assets/fonts', { recursive: true });
 await cp(path.join(SRC, 'public'), OUT, { recursive: true });
+// _meta.json에 없는 글은 주소로는 열리지만 메뉴와 목록에는 넣지 않는다
 const series = (k: string) =>
-  pages.filter((p) => p.project === k).sort((a, b) => a.order - b.order);
+  pages.filter((p) => p.project === k && p.order >= 0).sort((a, b) => a.order - b.order);
 const posts = pages
-  .filter((p) => p.project && p.date && !p.url.endsWith('/development'))
+  .filter((p) => p.project && p.order >= 0 && p.date && !p.url.endsWith('/development'))
   .sort((a, b) => b.date!.localeCompare(a.date!) || b.order - a.order);
 const projects = Object.keys(NAME)
   .filter((k) => series(k).length)
@@ -795,7 +796,7 @@ for (const p of pages) {
     post = '',
     body = p.html,
     title = strip(p.title);
-  if (p.project) {
+  if (p.project && p.order >= 0) {
     const s = series(p.project),
       i = s.indexOf(p);
     post =
